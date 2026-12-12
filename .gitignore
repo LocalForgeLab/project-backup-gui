@@ -3,6 +3,7 @@
 !/.gitignore
 !/LICENSE
 !/README.md
+!/README.ko.md
 !/Start_GUI.vbs
 !/Start_Scheduled.vbs
 !/backup_views.ps1

@@ -2,23 +2,46 @@
     # 1) 백업 폴더 복원
     $resPanel = New-Object Windows.Forms.Panel; $resPanel.Dock = 'Fill'; $resPanel.Tag = 'card'
     $resHdr = New-CardHeader (T 'res_hdr_title') (T 'res_hdr_sub')
-    $resBody = New-Object Windows.Forms.Panel; $resBody.Dock = 'Fill'; $resBody.Tag = 'card'
+    $resBody = New-Object Windows.Forms.TableLayoutPanel; $resBody.Dock = 'Fill'; $resBody.Tag = 'card'
+    $resBody.ColumnCount = 2; $resBody.RowCount = 7
     $resBody.Padding = New-Object Windows.Forms.Padding(0, 12, 0, 0)
+    [void]$resBody.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
+    [void]$resBody.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Absolute', 148)))
+    [void]$resBody.RowStyles.Add((New-Object Windows.Forms.RowStyle('Absolute', 22)))
+    [void]$resBody.RowStyles.Add((New-Object Windows.Forms.RowStyle('Absolute', 38)))
+    [void]$resBody.RowStyles.Add((New-Object Windows.Forms.RowStyle('Absolute', 22)))
+    [void]$resBody.RowStyles.Add((New-Object Windows.Forms.RowStyle('Absolute', 38)))
+    [void]$resBody.RowStyles.Add((New-Object Windows.Forms.RowStyle('Absolute', 26)))
+    [void]$resBody.RowStyles.Add((New-Object Windows.Forms.RowStyle('Absolute', 50)))
+    [void]$resBody.RowStyles.Add((New-Object Windows.Forms.RowStyle('Percent', 100)))
 
-    $lbl1 = New-Object Windows.Forms.Label; $lbl1.Text = T 'lbl_res_src'; $lbl1.SetBounds(0, 10, 480, 20)
-    $srcBox = New-Object Windows.Forms.TextBox; $srcBox.SetBounds(0, 34, 480, 26); $srcBox.Anchor = 'Top, Left, Right'
-    $srcBtn = New-Object Windows.Forms.Button; $srcBtn.Text = T 'btn_pick_backup'; $srcBtn.SetBounds(490, 32, 130, 28); $srcBtn.Anchor = 'Top, Right'
+    $lbl1 = New-Object Windows.Forms.Label; $lbl1.Text = T 'lbl_res_src'
+    $lbl1.Dock = 'Fill'; $lbl1.TextAlign = 'BottomLeft'
+    $srcBox = New-Object Windows.Forms.TextBox
+    $srcBox.Dock = 'Fill'; $srcBox.Margin = New-Object Windows.Forms.Padding(0, 4, 8, 4)
+    $srcBtn = New-Object Windows.Forms.Button; $srcBtn.Text = T 'btn_pick_backup'
+    $srcBtn.Dock = 'Fill'; $srcBtn.Margin = New-Object Windows.Forms.Padding(0, 2, 0, 4)
 
-    $lbl2 = New-Object Windows.Forms.Label; $lbl2.Text = T 'lbl_res_dst'; $lbl2.SetBounds(0, 74, 340, 20)
-    $dstBox = New-Object Windows.Forms.TextBox; $dstBox.SetBounds(0, 98, 480, 26); $dstBox.Anchor = 'Top, Left, Right'
-    $dstBtn = New-Object Windows.Forms.Button; $dstBtn.Text = T 'btn_pick_dst'; $dstBtn.SetBounds(490, 96, 130, 28); $dstBtn.Anchor = 'Top, Right'
+    $lbl2 = New-Object Windows.Forms.Label; $lbl2.Text = T 'lbl_res_dst'
+    $lbl2.Dock = 'Fill'; $lbl2.TextAlign = 'BottomLeft'
+    $dstBox = New-Object Windows.Forms.TextBox
+    $dstBox.Dock = 'Fill'; $dstBox.Margin = New-Object Windows.Forms.Padding(0, 4, 8, 4)
+    $dstBtn = New-Object Windows.Forms.Button; $dstBtn.Text = T 'btn_pick_dst'
+    $dstBtn.Dock = 'Fill'; $dstBtn.Margin = New-Object Windows.Forms.Padding(0, 2, 0, 4)
 
     $warn = New-Object Windows.Forms.Label; $warn.Text = T 'lbl_res_warn'
-    $warn.Tag = 'muted'; $warn.SetBounds(0, 136, 560, 22)
+    $warn.Tag = 'muted'; $warn.Dock = 'Fill'; $warn.TextAlign = 'MiddleLeft'
     $restoreBtn = New-Object Windows.Forms.Button; $restoreBtn.Text = T 'btn_start_restore'; $restoreBtn.Tag = 'primary'
     $restoreBtn.Font = New-Object Drawing.Font('Malgun Gothic', 10, [Drawing.FontStyle]::Bold)
-    $restoreBtn.SetBounds(0, 168, 210, 42)
-    $resBody.Controls.AddRange(@($lbl1, $srcBox, $srcBtn, $lbl2, $dstBox, $dstBtn, $warn, $restoreBtn))
+    $restoreBtn.Size = New-Object Drawing.Size(210, 42)
+    $restoreBtn.Margin = New-Object Windows.Forms.Padding(0, 6, 0, 0)
+
+    $resBody.Controls.Add($lbl1, 0, 0); $resBody.SetColumnSpan($lbl1, 2)
+    $resBody.Controls.Add($srcBox, 0, 1); $resBody.Controls.Add($srcBtn, 1, 1)
+    $resBody.Controls.Add($lbl2, 0, 2); $resBody.SetColumnSpan($lbl2, 2)
+    $resBody.Controls.Add($dstBox, 0, 3); $resBody.Controls.Add($dstBtn, 1, 3)
+    $resBody.Controls.Add($warn, 0, 4); $resBody.SetColumnSpan($warn, 2)
+    $resBody.Controls.Add($restoreBtn, 0, 5)
     $resPanel.Controls.AddRange(@($resBody, $resHdr))
 
     $srcBtn.Add_Click({

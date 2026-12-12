@@ -1,57 +1,42 @@
 # project-backup-gui
 
-Windows에서 폴더 백업과 복원, 예약 백업을 설정하는 PowerShell GUI입니다.
+[한국어 문서 (Korean)](./README.ko.md)
 
-## 실행
+A lightweight Windows PowerShell GUI for backing up, incrementally archiving, restoring folders, and installing essential development tools.
 
-1. 저장소의 파일을 모두 같은 폴더에 내려받습니다. `Start_GUI.vbs` 하나만으로는 실행되지 않습니다.
-2. `Start_GUI.vbs`를 실행하고 백업할 원본 폴더와 저장 위치를 선택합니다.
-3. 처음에는 작은 시험용 폴더로 백업과 복원을 확인한 후 사용하세요.
+## Getting Started
 
-Windows PowerShell 5.1, Windows Forms, Windows Script Host, robocopy가 필요합니다.
-프로그램 설치 기능에는 Windows 패키지 관리자 `winget`이 필요합니다.
-실행기의 PowerShell 실행 정책은 해당 프로세스에서 `Bypass`로 설정됩니다.
-보안 정책이나 백신, SmartScreen에 따라 실행이 차단되거나 경고가 나타날 수 있습니다.
+1. Download all files in this repository into the same folder (`Start_GUI.vbs` requires the `.ps1` modules in the same directory).
+2. Double-click `Start_GUI.vbs` to launch the GUI without a console window.
+3. Choose your source folders and target drives, and test backup & restore with a small sample folder first.
 
-## 기능
+### Requirements
 
-- 원본·저장 위치 여러 개 선택, 폴더 및 파일 패턴 제외
-- 전체 백업과 변경 파일 증분 백업, 폴더 복원
-- Windows 작업 스케줄러 예약, 실행 로그 및 설정 내보내기
-- VS Code 설정과 `.claude` 폴더 백업, 선택한 개발 도구 설치
-- 상단 우측 메뉴에서 15개국 언어 실시간 전환 및 다국어 도움말 제공
-- 5종 테마(다크 · 노드 오로라 · 웜 차콜 · 세피아 · 라이트) 및 F11 전체 화면
+- Windows PowerShell 5.1, Windows Forms, Windows Script Host, and `robocopy`
+- `winget` (Windows Package Manager) for the optional developer tool installer
+- The launcher runs PowerShell with `-ExecutionPolicy Bypass` for its own process; antivirus or Windows SmartScreen warnings may appear depending on your system policy.
 
-## 백업 사용 시 주의
+## Features
 
-- 현재 증분 백업은 파일 크기와 수정 시각으로 변경을 감지하며, 삭제를 추적하지 않습니다.
-  접근 권한이 없는 폴더는 스냅샷에서 건너뛸 수 있습니다.
-- 복원 기능은 선택한 폴더를 복사하는 방식입니다. `project` 폴더만 복원하면
-  아직 병합되지 않은 증분은 자동으로 적용되지 않습니다. 별도의 시험 폴더에서
-  전체본과 필요한 증분을 순서대로 복원하고 결과를 직접 확인하세요. 복사 과정에서
-  수정 시각 등에 따라 파일이 덮어써지지 않을 수 있으므로 최신 내용도 확인해야 합니다.
-  백업 실패나 중단에 대비해 별도 백업도 유지하세요.
-- `.env` 파일과 IDE 설정에 비밀번호나 토큰이 들어 있을 수 있습니다.
-  백업 데이터는 안전한 위치에 보관하고 공개 저장소에 올리지 마세요.
-- 원본과 대상의 같은 이름 파일은 덮어쓸 수 있습니다.
-- 예약 기능은 고정된 작업 이름을 사용합니다. 같은 PC에 있는 다른 사본에서
-  예약을 등록·해제하면 기존 사본의 예약이 변경되거나 삭제될 수 있습니다.
-  설정 초기화는 Windows 작업 스케줄러의 예약을 해제하지 않습니다.
+- **Multi-Source & Multi-Target Backup**: Select multiple source folders and back up to multiple drives/folders at once.
+- **Exclusions**: Exclude folders (`node_modules`, `.venv`, `__pycache__`, etc.) and file patterns (`*.tmp`), with preset save/load and case-insensitive matching.
+- **Incremental Backup**: Initial full copy (`project\`) followed by changed-file snapshots (`증분 1`, `증분 2`, ...), keeping up to 5 recent incrementals by merging older ones into `project\`.
+- **Restore & Essential Tools**: Copy any backup folder back to a target path, or batch-install 12 common developer tools via `winget`.
+- **Scheduled Backup**: Register or remove silent daily/weekly backups in Windows Task Scheduler.
+- **15 Languages & 5 Themes**: Instant UI, dialog, log, and help switching across 15 languages (Korean, English, Japanese, Simplified/Traditional Chinese, Spanish, French, German, Russian, Arabic, Hindi, Portuguese, Indonesian, Vietnamese, Italian), 5 themes (Dark, Nord Aurora, Warm Charcoal, Sepia, Light), and `F11` full-screen mode.
 
-## 공개 전 확인
+## Important Notes & Limitations
 
-실행하면 `backup_profile.json`과 `logs` 폴더가 생성됩니다. 여기에 개인 경로와
-작업 내역이 기록될 수 있으므로 공개하지 마세요. 설정·로그 내보내기 파일과
-실제 백업 데이터에도 민감한 내용이 들어갈 수 있습니다.
+- **Incremental Detection**: Changes are detected using file modification timestamps and file sizes; file deletions are not tracked. Unreadable folders may be skipped if access is denied.
+- **Restore Behavior**: Restore copies the selected folder directly. Restoring `project\` alone does not automatically apply unmerged incremental folders—restore the base `project\` first and then any needed `증분 N` folders in order into a test location to verify results.
+- **Sensitive Data**: `.env` files and IDE settings (`VS Code`, `.claude`) may contain credentials or tokens. Store backups on secure drives and never upload backup data, `backup_profile.json`, or `logs\` to public repositories.
+- **File Overwrites**: Existing files with the same name in the destination will be overwritten during backup and restore.
+- **Task Scheduler**: Scheduled backups use a fixed task name (`ProjectBackUP_AutoBackup`). Resetting settings in the Dashboard does not delete an already-registered Windows scheduled task.
 
-`.gitignore`는 현재 필요한 파일만 허용합니다. 새 소스나 문서를 공개하려면
-내용을 확인한 후 허용 목록에 추가하세요. 이미 Git에 추적된 파일은
-`.gitignore`만으로 제거되지 않으므로 게시 전 변경 목록과 Git 이력도 확인하세요.
-
-## 라이선스 (License)
+## License
 
 **Distributed under CC BY-NC-SA 4.0 License. Free for personal/research use. Commercial utilization or proprietary redistribution is strictly prohibited.**
 
 *(CC BY-NC-SA 4.0 라이선스에 따라 배포됩니다. 개인 및 연구용으로는 무료이며, 상업적 활용 및 독점적 재배포는 엄격히 금지됩니다.)*
 
-자세한 라이선스 내용은 [LICENSE](./LICENSE) 파일을 참고하세요.
+See [LICENSE](./LICENSE) for full details.
