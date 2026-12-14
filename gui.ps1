@@ -24,8 +24,9 @@ if ($null -ne $savedProfile -and $null -ne $savedProfile.PSObject.Properties['la
     Set-UiLanguage ([string]$savedProfile.language)
 }
 
+$script:AppVersion = '0.2'
 $form = New-Object Windows.Forms.Form
-$form.Text = T 'app_title'
+$form.Text = (T 'app_title') + " v$script:AppVersion"
 $form.Size = New-Object Drawing.Size(760, 520)
 $form.MinimumSize = New-Object Drawing.Size(640, 460)
 $form.StartPosition = 'CenterScreen'
@@ -151,7 +152,7 @@ $script:jobRunning = $false
 $selectLanguage = {
     param([string]$Code)
     Set-UiLanguage $Code
-    $form.Text = T 'app_title'
+    $form.Text = (T 'app_title') + " v$script:AppVersion"
     $shell.MainButtons['dashboard'].Text = T 'nav_dashboard'
     $shell.MainButtons['backup'].Text = T 'nav_backup'
     $shell.MainButtons['restore'].Text = T 'nav_restore'

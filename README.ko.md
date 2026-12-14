@@ -1,4 +1,4 @@
-# project-backup-gui
+# project-backup-gui v0.2
 
 Windows에서 폴더 백업과 복원, 예약 백업을 설정하는 PowerShell GUI입니다.
 
@@ -16,7 +16,9 @@ Windows PowerShell 5.1, Windows Forms, Windows Script Host, robocopy가 필요�
 ## 기능
 
 - 원본·저장 위치 여러 개 선택, 폴더 및 파일 패턴 제외
-- 전체 백업과 변경 파일 증분 백업, 폴더 복원
+- 전체 백업 / 증분 백업 상단 버튼 전환, 실시간 진행률(%) 및 안전 중지
+- 백업 중 절전 방지, 원자적 설정·매니페스트(`.bak` 복구), 다중 드라이브 오류 격리
+- 실행 중 과거 로그 조회 및 통합 로그(메모장)·선택 로그 폴더 바로 열기
 - Windows 작업 스케줄러 예약, 실행 로그 및 설정 내보내기
 - VS Code 설정과 `.claude` 폴더 백업, 선택한 개발 도구 설치
 - 상단 우측 메뉴에서 15개국 언어 실시간 전환 및 다국어 도움말 제공

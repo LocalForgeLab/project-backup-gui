@@ -1,4 +1,4 @@
-# project-backup-gui
+# project-backup-gui v0.2
 
 [한국어 문서 (Korean)](./README.ko.md)
 
@@ -21,6 +21,8 @@ A lightweight Windows PowerShell GUI for backing up, incrementally archiving, re
 - **Multi-Source & Multi-Target Backup**: Select multiple source folders and back up to multiple drives/folders at once.
 - **Exclusions**: Exclude folders (`node_modules`, `.venv`, `__pycache__`, etc.) and file patterns (`*.tmp`), with preset save/load and case-insensitive matching.
 - **Incremental Backup**: Initial full copy (`project\`) followed by changed-file snapshots (`증분 1`, `증분 2`, ...), keeping up to 5 recent incrementals by merging older ones into `project\`.
+- **Full / Incremental Toggle & Live Progress**: Switch between Full and Incremental backup directly in the source header, track real-time `%` progress, and stop safely with `■ Stop Backup`.
+- **Sleep Prevention & Crisis Recovery**: Blocks system sleep during backup, uses atomic JSON writes with `.bak` auto-recovery, isolates multi-drive errors, and detects abnormal stops (`running.lock`).
 - **Restore & Essential Tools**: Copy any backup folder back to a target path, or batch-install 12 common developer tools via `winget`.
 - **Scheduled Backup**: Register or remove silent daily/weekly backups in Windows Task Scheduler.
 - **15 Languages & 5 Themes**: Instant UI, dialog, log, and help switching across 15 languages (Korean, English, Japanese, Simplified/Traditional Chinese, Spanish, French, German, Russian, Arabic, Hindi, Portuguese, Indonesian, Vietnamese, Italian), 5 themes (Dark, Nord Aurora, Warm Charcoal, Sepia, Light), and `F11` full-screen mode.

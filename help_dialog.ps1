@@ -12,7 +12,7 @@
     $root.Padding = New-Object Windows.Forms.Padding(14)
     $dlg.Controls.Add($root)
 
-    $hdr = New-CardHeader (T 'help_hdr_title') (T 'help_hdr_sub')
+    $hdr = New-CardHeader ((T 'help_hdr_title') + ' (v0.2)') (T 'help_hdr_sub')
     $box = New-Object Windows.Forms.TextBox
     $box.Dock = 'Fill'
     $box.Multiline = $true
