@@ -16,8 +16,14 @@
         'sub_install' = '필수 프로그램 설치'
         'sub_logs' = '진행 상황 로그'
         'btn_start_backup' = '▶ 백업 시작'
+        'btn_stop_backup' = '■ 백업 중지'
+        'msg_stop_confirm' = '진행 중인 백업을 안전하게 중지할까요?'
+        'title_stop_confirm' = '백업 중지'
+        'msg_prev_aborted' = "이전 백업이 비정상 중단(전원 차단 등)되었습니다.`r`n로그 화면에서 확인하시겠습니까?"
+        'title_prev_aborted' = '비정상 중단 감지'
         'status_ready' = '준비됨 (F11: 전체 화면)'
         'status_running' = '작업 진행 중... ({0})'
+        'status_running_pct' = '작업 진행 중... ({0}) {1}%'
         'status_done' = '작업 완료 (F11: 전체 화면)'
         'status_failed' = '작업 실패 (종료 코드: {0})'
         'dash_sum_title' = '대시보드 요약'
@@ -49,6 +55,7 @@
         'log_hdr_title' = '작업 진행 상황 및 실행 이력'
         'log_hdr_sub' = '로그 저장 위치: {0}'
         'btn_refresh_hist' = '이력 새로고침'
+        'btn_open_log_file' = '로그 파일 열기'
         'btn_open_log_dir' = '로그 폴더 열기'
         'btn_export_log' = '로그 내보내기'
         'log_no_content' = '내보낼 로그 내용이 없습니다.'
@@ -61,6 +68,8 @@
         'src_hdr_sub' = '복사할 원본을 추가하세요 (여러 폴더 지정 가능)'
         'btn_add_folder' = '폴더 추가'
         'btn_del_sel' = '선택 삭제'
+        'btn_mode_full' = '전체 백업'
+        'btn_mode_inc' = '증분 백업'
         'exc_hdr_title' = '제외폴더 및 제외 파일'
         'exc_hdr_sub' = '백업에서 제외할 폴더와 파일/패턴을 관리하고 저장·재사용할 수 있습니다'
         'btn_save_cfg' = '설정 저장'
@@ -184,6 +193,8 @@
         'w_err_no_src' = '원본 폴더가 없습니다: {0}'
         'w_target_step' = '=== 저장 위치 [{0}/{1}]: {2} ==='
         'w_backup_done' = '모든 저장 위치에 백업이 완료되었습니다.'
+        'w_sleep_on' = '절전 모드 방지 활성화 (백업 중 절전 진입 차단)'
+        'w_sleep_off' = '절전 모드 방지 해제 (기본 전원 설정 복구)'
         'w_no_winget' = 'winget이 없습니다. Microsoft 앱 설치 관리자를 설치하세요.'
         'w_need_pkg' = '설치할 프로그램을 선택하세요.'
         'w_bad_pkg' = '지원하지 않는 패키지 ID: {0}'
@@ -211,7 +222,7 @@
         'help_hdr_title' = '사용 안내 및 도움말'
         'help_hdr_sub' = '다중 폴더 백업, 증분 보관, 복원 및 예약 실행 안내'
         'btn_close' = '닫기'
-        'help_body' = "1. 빠른 시작`r`n  - [백업 > 복사할 원본폴더]에서 백업할 폴더를 추가하세요.`r`n  - [백업 > 저장 드라이브]에서 저장 위치를 추가하고 '▶ 백업 시작'을 누르세요.`r`n`r`n2. 제외 설정 & 증분 백업`r`n  - node_modules, .venv 등 제외 폴더와 파일 패턴(*.tmp 등)을 지정할 수 있습니다.`r`n  - 증분 백업을 켜면 1회 전체 백업(project\) 후 변경 파일만 '증분 N' 폴더에 저장(최대 5회 유지)합니다.`r`n  - 참고: 증분 감지는 파일 수정 시각과 크기를 기준으로 하며 삭제는 추적하지 않습니다.`r`n`r`n3. 복원 & 필수 프로그램 설치`r`n  - [복원 > 백업 폴더 복원]에서 백업된 폴더를 원하는 위치로 복사해 복원합니다.`r`n  - [복원 > 필수 프로그램 설치]에서 winget으로 개발 도구를 선택 설치할 수 있습니다.`r`n`r`n4. 예약·설정·단축키`r`n  - [백업 > 예약시간]에서 매일/매주 자동 백업을 Windows 작업 스케줄러에 등록합니다.`r`n  - 상단 [언어] 버튼으로 15개 언어를 즉시 전환할 수 있으며 backup_profile.json에 자동 저장됩니다.`r`n  - F11 키로 전체 화면을 켜고 끌 수 있습니다(Esc로 복귀).`r`n`r`n주의: 백업·복원 시 같은 이름의 파일은 덮어씁니다. .env 및 IDE 설정에는 민감 정보가 포함될 수 있으니 안전한 드라이브에 보관하세요."
+        'help_body' = "1. 빠른 시작 및 전체/증분 선택`r`n  - [백업 > 복사할 원본폴더]에서 백업할 폴더를 추가하고 상단 [전체 백업] / [증분 백업] 버튼으로 모드를 선택하세요(선택 항목에 ✓ 표시).`r`n  - [백업 > 저장 드라이브]에서 저장 위치를 추가하고 '▶ 백업 시작'을 누르세요.`r`n  - 백업 중에는 진행률(%)이 상단 막대와 하단 상태바에 표시되며, 필요 시 '■ 백업 중지'로 안전하게 중단할 수 있습니다.`r`n`r`n2. 제외 설정 & 증분 백업`r`n  - node_modules, .venv 등 제외 폴더와 파일 패턴(*.tmp 등)을 지정할 수 있습니다.`r`n  - 증분 백업은 1회 전체 백업(project\) 후 변경 파일만 '증분 N' 폴더에 저장(최대 5회 유지, 초과 시 자동 병합 후 정리)합니다.`r`n`r`n3. 로그 조회 & 열기`r`n  - 백업 진행 중에도 좌측 실행 이력을 클릭해 과거 로그를 바로 볼 수 있습니다.`r`n  - 이력을 더블클릭하거나 '로그 파일 열기'를 누르면 통합 로그가 메모장으로 열리며, '로그 폴더 열기'는 선택한 작업 폴더를 엽니다.`r`n`r`n4. 절전 방지 & 안전장치(위기대응)`r`n  - 백업 중 PC가 자동 절전 모드로 들어가지 않도록 보호하며 완료/중지 시 원래 전원 설정으로 복구합니다.`r`n  - 설정과 매니페스트는 .bak 백업과 함께 원자적 저장되며 손상 시 자동 복구됩니다.`r`n  - 다중 드라이브 중 일부가 실패해도 나머지 드라이브 백업은 계속 진행하고, 정전 등 비정상 중단 시 다음 실행 때 안내합니다.`r`n`r`n5. 복원·설치·예약·단축키`r`n  - [복원]에서 폴더 복원 및 winget 필수 프로그램 설치가 가능하며, [백업 > 예약시간]에서 무창 자동 백업을 등록할 수 있습니다.`r`n  - F11 키로 전체 화면을 켜고 끌 수 있습니다(Esc로 복귀).`r`n`r`n주의: 백업·복원 시 같은 이름의 파일은 덮어씁니다. .env 및 IDE 설정에는 민감 정보가 포함될 수 있으니 안전한 드라이브에 보관하세요."
     }
     'en' = @{
         'app_title' = 'project-backup-gui'
@@ -230,8 +241,14 @@
         'sub_install' = 'Install Tools'
         'sub_logs' = 'Progress Logs'
         'btn_start_backup' = '▶ Start Backup'
+        'btn_stop_backup' = '■ Stop Backup'
+        'msg_stop_confirm' = 'Safely stop the running backup?'
+        'title_stop_confirm' = 'Stop Backup'
+        'msg_prev_aborted' = "A previous backup ended abnormally (power loss, etc.).`r`nOpen the logs view to inspect?"
+        'title_prev_aborted' = 'Abnormal Stop Detected'
         'status_ready' = 'Ready (F11: Full Screen)'
         'status_running' = 'Running... ({0})'
+        'status_running_pct' = 'Running... ({0}) {1}%'
         'status_done' = 'Completed (F11: Full Screen)'
         'status_failed' = 'Failed (Exit code: {0})'
         'dash_sum_title' = 'Dashboard Summary'
@@ -263,6 +280,7 @@
         'log_hdr_title' = 'Job Progress & Run History'
         'log_hdr_sub' = 'Log folder: {0}'
         'btn_refresh_hist' = 'Refresh History'
+        'btn_open_log_file' = 'Open Log File'
         'btn_open_log_dir' = 'Open Log Folder'
         'btn_export_log' = 'Export Log'
         'log_no_content' = 'There is no log content to export.'
@@ -275,6 +293,8 @@
         'src_hdr_sub' = 'Add source folders to back up (multiple folders supported)'
         'btn_add_folder' = 'Add Folder'
         'btn_del_sel' = 'Remove Sel.'
+        'btn_mode_full' = 'Full'
+        'btn_mode_inc' = 'Incremental'
         'exc_hdr_title' = 'Excluded Folders & Files'
         'exc_hdr_sub' = 'Manage, save, and reuse folders and file patterns excluded from backup'
         'btn_save_cfg' = 'Save Preset'
@@ -398,6 +418,8 @@
         'w_err_no_src' = 'Source folder not found: {0}'
         'w_target_step' = '=== Destination [{0}/{1}]: {2} ==='
         'w_backup_done' = 'Backup completed for all destinations.'
+        'w_sleep_on' = 'Sleep prevention enabled during backup.'
+        'w_sleep_off' = 'Sleep prevention disabled (power settings restored).'
         'w_no_winget' = 'winget not found. Please install Microsoft App Installer.'
         'w_need_pkg' = 'Select at least one package to install.'
         'w_bad_pkg' = 'Unsupported package ID: {0}'
@@ -425,7 +447,7 @@
         'help_hdr_title' = 'User Guide & Help'
         'help_hdr_sub' = 'Guide for multi-folder backup, incremental retention, restore, and scheduling'
         'btn_close' = 'Close'
-        'help_body' = "1. Quick Start`r`n  - Go to [Backup > Source Folders] and add folders to back up.`r`n  - Go to [Backup > Target Drives], add a destination, and click '▶ Start Backup'.`r`n`r`n2. Exclusions & Incremental Backup`r`n  - Exclude folders (e.g. node_modules, .venv) and file patterns (*.tmp).`r`n  - With Incremental Backup enabled, after the initial full backup (project\), only changed files are saved in '증분 N' folders (up to 5 kept).`r`n  - Note: Change detection uses modified time and size; deletions are not tracked.`r`n`r`n3. Restore & Install Tools`r`n  - Use [Restore > Restore Folder] to copy a backup folder to your target path.`r`n  - Use [Restore > Install Tools] to install developer packages via winget.`r`n`r`n4. Schedule, Settings & Shortcuts`r`n  - Register daily/weekly silent backups in [Backup > Schedule].`r`n  - Switch among 15 languages anytime from the top language button (auto-saved).`r`n  - Press F11 to toggle full screen (Esc to exit)."
+        'help_body' = "1. Quick Start & Full/Incremental Mode`r`n  - In [Backup > Source Folders], add folders and choose [Full] or [Incremental] at the top (marked with ✓).`r`n  - Add destinations in [Backup > Target Drives] and click '▶ Start Backup'.`r`n  - Real-time progress (%) is shown in the bar and status line; click '■ Stop Backup' to stop safely.`r`n`r`n2. Exclusions & Incremental Backup`r`n  - Exclude folders (node_modules, .venv) and file patterns (*.tmp).`r`n  - Incremental mode keeps up to 5 delta folders ('증분 N') after the base backup (auto-merged when pruned).`r`n`r`n3. Logs & Viewing`r`n  - Click any past item in the log list to inspect it even while a backup is running.`r`n  - Double-click an item or click 'Open Log File' to open the combined log in Notepad; 'Open Log Folder' opens the selected job folder.`r`n`r`n4. Sleep Prevention & Safety Guards`r`n  - Prevents system sleep during backup and restores power settings afterward.`r`n  - Settings and manifests use atomic writes with .bak auto-recovery, multi-target error isolation, and abnormal-stop detection.`r`n`r`n5. Restore, Tools, Schedule & Shortcuts`r`n  - Restore folders or install dev tools via winget in [Restore], and schedule silent backups in [Backup > Schedule].`r`n  - Press F11 to toggle full screen (Esc to exit)."
     }
     'ja' = @{
         'app_title' = 'project-backup-gui'

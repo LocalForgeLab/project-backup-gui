@@ -1,15 +1,21 @@
-﻿function New-BackupViews($Form, [scriptblock]$OnStartJob, [scriptblock]$OnStateChanged) {
+﻿function New-BackupViews($Form, [scriptblock]$OnStartJob, [scriptblock]$OnStateChanged, [scriptblock]$OnThemeControl = $null) {
     # 1) 복사할 원본폴더
     $srcPanel = New-Object Windows.Forms.Panel; $srcPanel.Dock = 'Fill'; $srcPanel.Tag = 'card'
     $srcTop = New-Object Windows.Forms.Panel; $srcTop.Dock = 'Top'; $srcTop.Height = 48; $srcTop.Tag = 'card'
     $srcHdr = New-CardHeader (T 'src_hdr_title') (T 'src_hdr_sub')
     $srcHdr.Dock = 'Fill'
+    $modeBtns = New-Object Windows.Forms.FlowLayoutPanel
+    $modeBtns.Dock = 'Right'; $modeBtns.Width = 204; $modeBtns.Tag = 'card'
+    $modeBtns.Padding = New-Object Windows.Forms.Padding(0, 0, 8, 0)
+    $fullModeBtn = New-NavButton (T 'btn_mode_full') 94 30
+    $incModeBtn = New-NavButton (T 'btn_mode_inc') 94 30
+    $modeBtns.Controls.AddRange(@($fullModeBtn, $incModeBtn))
     $srcBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $srcBtns.Dock = 'Right'; $srcBtns.Width = 225; $srcBtns.Tag = 'card'
+    $srcBtns.Dock = 'Right'; $srcBtns.Width = 222; $srcBtns.Tag = 'card'
     $srcAddBtn = New-NavButton (T 'btn_add_folder') 104 30
     $srcDelBtn = New-NavButton (T 'btn_del_sel') 104 30
     $srcBtns.Controls.AddRange(@($srcAddBtn, $srcDelBtn))
-    $srcTop.Controls.AddRange(@($srcHdr, $srcBtns))
+    $srcTop.Controls.AddRange(@($srcHdr, $modeBtns, $srcBtns))
 
     $sourceList = New-Object Windows.Forms.ListBox
     $sourceList.Dock = 'Fill'; $sourceList.IntegralHeight = $false
@@ -243,12 +249,19 @@
         $d.Dispose()
     }.GetNewClosure())
 
+    $fullModeBtn.Add_Click({ $incCheck.Checked = $false }.GetNewClosure())
+    $incModeBtn.Add_Click({ $incCheck.Checked = $true }.GetNewClosure())
     $ideCheck.Add_CheckedChanged({ & $OnStateChanged }.GetNewClosure())
-    $incCheck.Add_CheckedChanged({ & $OnStateChanged }.GetNewClosure())
+    $incCheck.Add_CheckedChanged({
+        Update-BackupModeButtons $fullModeBtn $incModeBtn $incCheck.Checked $OnThemeControl $modeBtns
+        & $OnStateChanged
+    }.GetNewClosure())
     $skipExcludesCheck.Add_CheckedChanged({ & $OnStateChanged }.GetNewClosure())
+    Update-BackupModeButtons $fullModeBtn $incModeBtn $incCheck.Checked
 
     $applyLanguage = {
         Set-CardHeaderText $srcHdr (T 'src_hdr_title') (T 'src_hdr_sub')
+        Update-BackupModeButtons $fullModeBtn $incModeBtn $incCheck.Checked $OnThemeControl $modeBtns
         $srcAddBtn.Text = T 'btn_add_folder'
         $srcDelBtn.Text = T 'btn_del_sel'
         Set-CardHeaderText $excHdr (T 'exc_hdr_title') (T 'exc_hdr_sub')

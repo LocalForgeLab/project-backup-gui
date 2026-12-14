@@ -6,6 +6,7 @@
 !/README.ko.md
 !/Start_GUI.vbs
 !/Start_Scheduled.vbs
+!/atomic_io.ps1
 !/backup_views.ps1
 !/dashboard_views.ps1
 !/gui.ps1
@@ -16,10 +17,12 @@
 !/list_helpers.ps1
 !/log.ps1
 !/nav_layout.ps1
+!/preflight.ps1
 !/profile_store.ps1
 !/restore_views.ps1
 !/run_scheduled.ps1
 !/schedule_view.ps1
+!/sleep_guard.ps1
 !/startup.ps1
 !/theme.ps1
 !/worker.ps1

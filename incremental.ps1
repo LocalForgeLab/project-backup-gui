@@ -42,6 +42,7 @@ function Collect-FilesRecursive([string]$Dir, [string]$Root, [string]$Prefix,
             [void]$ResultList.Add(@{
                 Key  = $key
                 Path = $f
+                Size = [long]$info.Length
                 Sig  = "$($info.LastWriteTimeUtc.Ticks)|$($info.Length)"
             })
         }
@@ -75,9 +76,13 @@ function Get-SourceSnapshot([string[]]$Sources, [string[]]$ExcludedDirs, [string
 function Save-BackupManifest([string]$Destination, $Snapshot) {
     $map = [ordered]@{}
     foreach ($item in $Snapshot) { $map[$item.Key] = $item.Sig }
-    $json = ConvertTo-Json -InputObject $map -Depth 2
     $path = Join-Path $Destination '.backup_manifest.json'
-    [IO.File]::WriteAllText($path, $json, (New-Object Text.UTF8Encoding($false)))
+    if (Get-Command Save-JsonAtomic -ErrorAction SilentlyContinue) {
+        Save-JsonAtomic $path $map 2 $false
+    } else {
+        $json = ConvertTo-Json -InputObject $map -Depth 2
+        [IO.File]::WriteAllText($path, $json, (New-Object Text.UTF8Encoding($false)))
+    }
 }
 
 function Get-IncrementalFolders([string]$Destination) {
@@ -91,7 +96,8 @@ function Get-IncrementalFolders([string]$Destination) {
 }
 
 function Invoke-IncrementalBackup([string[]]$Sources, [string]$Destination,
-    [string[]]$ExcludedDirs, [string[]]$ExcludedFiles, [int]$MaxKeep = 5) {
+    [string[]]$ExcludedDirs, [string[]]$ExcludedFiles, [int]$MaxKeep = 5,
+    [int]$BasePct = 0, [int]$SpanPct = 100, $PreSnapshot = $null) {
     $manifestPath = Join-Path $Destination '.backup_manifest.json'
     $baseProject = Join-Path $Destination 'project'
     if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf) -or
@@ -100,21 +106,29 @@ function Invoke-IncrementalBackup([string[]]$Sources, [string]$Destination,
     }
 
     $prevMap = @{}
-    $raw = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8
-    if (-not [string]::IsNullOrWhiteSpace($raw)) {
-        $obj = $raw | ConvertFrom-Json
+    $obj = if (Get-Command Read-JsonWithRecovery -ErrorAction SilentlyContinue) {
+        Read-JsonWithRecovery $manifestPath
+    } else {
+        $raw = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8
+        if ([string]::IsNullOrWhiteSpace($raw)) { $null } else { $raw | ConvertFrom-Json }
+    }
+    if ($null -ne $obj) {
         foreach ($prop in $obj.PSObject.Properties) {
             $prevMap[$prop.Name] = [string]$prop.Value
         }
     }
 
-    $snapshot = Get-SourceSnapshot $Sources $ExcludedDirs $ExcludedFiles
+    $snapshot = if ($null -ne $PreSnapshot) { $PreSnapshot } else {
+        Get-SourceSnapshot $Sources $ExcludedDirs $ExcludedFiles
+    }
     $changed = @($snapshot | Where-Object {
         -not $prevMap.ContainsKey($_.Key) -or $prevMap[$_.Key] -ne $_.Sig
     })
 
+    $hasProg = [bool](Get-Command Write-JobProgress -ErrorAction SilentlyContinue)
     if ($changed.Count -eq 0) {
         Write-Status (T 'inc_no_changes')
+        if ($hasProg) { Write-JobProgress ($BasePct + $SpanPct) }
         return $true
     }
 
@@ -123,13 +137,23 @@ function Invoke-IncrementalBackup([string[]]$Sources, [string]$Destination,
     $incDir = Join-Path $Destination "증분 $nextNum"
     New-Item -ItemType Directory -Path $incDir -Force | Out-Null
 
+    $hasStop = [bool](Get-Command Test-StopRequested -ErrorAction SilentlyContinue)
+    $done = 0
+    $lastTick = [Environment]::TickCount
     foreach ($item in $changed) {
+        if ($hasStop -and (Test-StopRequested)) { throw '__USER_STOP__' }
         $target = Join-Path $incDir $item.Key
         $parent = Split-Path -Parent $target
         if (-not (Test-Path -LiteralPath $parent)) {
             New-Item -ItemType Directory -Path $parent -Force | Out-Null
         }
         Copy-Item -LiteralPath $item.Path -Destination $target -Force
+        $done++
+        if ($hasProg -and (($done -eq $changed.Count) -or ([Environment]::TickCount - $lastTick -ge 200))) {
+            $lastTick = [Environment]::TickCount
+            $pct = $BasePct + [int](($done * $SpanPct * 0.95) / $changed.Count)
+            Write-JobProgress $pct
+        }
     }
     Write-Status (T 'inc_created' @($incDir, $changed.Count))
     Save-BackupManifest $Destination $snapshot

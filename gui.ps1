@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'i18n_data.ps1')
 . (Join-Path $PSScriptRoot 'i18n.ps1')
 . (Join-Path $PSScriptRoot 'log.ps1')
+. (Join-Path $PSScriptRoot 'atomic_io.ps1')
 . (Join-Path $PSScriptRoot 'profile_store.ps1')
 . (Join-Path $PSScriptRoot 'theme.ps1')
 . (Join-Path $PSScriptRoot 'nav_layout.ps1')
@@ -116,7 +117,9 @@ $updateSummary = {
     ) -join "`r`n"
 }
 
-$script:backupCtrls = New-BackupViews $form { param($cfg) Start-JobProcess $cfg } $updateSummary
+$script:backupCtrls = New-BackupViews $form { param($cfg) Start-JobProcess $cfg } $updateSummary {
+    param($ctrl) Apply-ControlTheme $ctrl $themes[$script:currentTheme]
+}
 $script:scheduleCtrls = New-ScheduleView $script:backupCtrls.ExportState $saveCurrentProfile
 $script:restoreCtrls = New-RestoreViews $form { param($cfg) Start-JobProcess $cfg }
 $script:dashCtrls = New-DashboardAndLogViews $logRoot @($themes.Keys) `
@@ -193,11 +196,21 @@ $navigateTo = {
         [void]$shell.SubBar.Controls.Add($subBtn)
     }
     if ($MainKey -eq 'backup') {
-        $startBtn = New-NavButton (T 'btn_start_backup') 140 30
+        $btnText = if ($script:jobRunning) { T 'btn_stop_backup' } else { T 'btn_start_backup' }
+        $startBtn = New-NavButton $btnText 140 30
         $startBtn.Tag = 'primary'
         $startBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
-        $startBtn.Enabled = -not $script:jobRunning
-        $startBtn.Add_Click($script:backupCtrls.StartBackup)
+        $startBtn.Add_Click({
+            if ($script:jobRunning) {
+                if ($script:jobDir -and ([Windows.Forms.MessageBox]::Show(
+                    (T 'msg_stop_confirm'), (T 'title_stop_confirm'), 'YesNo', 'Warning') -eq 'Yes')) {
+                    [IO.File]::WriteAllText((Join-Path $script:jobDir 'stop.flag'), 'stop')
+                    if ($script:subStartBtn) { $script:subStartBtn.Enabled = $false }
+                }
+            } else {
+                & $script:backupCtrls.StartBackup
+            }
+        }.GetNewClosure())
         [void]$shell.SubBar.Controls.Add($startBtn)
         $script:subStartBtn = $startBtn
     }
@@ -247,6 +260,8 @@ $script:stderrPath = $null; $script:jobDir = $null; $script:logReadErrorShown = 
 $script:timer = New-Object Windows.Forms.Timer; $script:timer.Interval = 700
 
 function Update-Log {
+    $selDir = & $script:dashCtrls.GetSelectedLogDir
+    if ($selDir -and $script:jobDir -and ($selDir -ne $script:jobDir)) { return }
     $output = Read-SharedLogText @($script:stdoutPath, $script:stderrPath)
     $lb = $script:dashCtrls.LogBox
     if ($lb.Text -ne $output) {
@@ -256,7 +271,10 @@ function Update-Log {
 
 function Set-ActionButtonsEnabled([bool]$Enabled) {
     $script:jobRunning = -not $Enabled
-    if ($script:subStartBtn) { $script:subStartBtn.Enabled = $Enabled }
+    if ($script:subStartBtn) {
+        $script:subStartBtn.Text = if ($Enabled) { T 'btn_start_backup' } else { T 'btn_stop_backup' }
+        $script:subStartBtn.Enabled = $true
+    }
     $script:restoreCtrls.RestoreButton.Enabled = $Enabled
     $script:restoreCtrls.InstallButton.Enabled = $Enabled
 }
@@ -277,10 +295,16 @@ function Start-JobProcess($Config) {
             -WindowStyle Hidden -PassThru -RedirectStandardOutput $script:stdoutPath -RedirectStandardError $script:stderrPath
         $null = $script:process.Handle
         Set-ActionButtonsEnabled $false
-        $script:dashCtrls.ProgressBar.Style = 'Marquee'
-        $script:dashCtrls.ProgressBar.MarqueeAnimationSpeed = 30
+        $script:runningActionLabel = Resolve-LogActionLabel ([string]$Config.action)
+        if ($Config.action -eq 'backup') {
+            $script:dashCtrls.ProgressBar.Style = 'Blocks'
+            $script:dashCtrls.ProgressBar.Value = 0
+        } else {
+            $script:dashCtrls.ProgressBar.Style = 'Marquee'
+            $script:dashCtrls.ProgressBar.MarqueeAnimationSpeed = 30
+        }
         $script:dashCtrls.LogBox.Text = T 'log_job_starting'
-        $shell.StatusLabel.Text = T 'status_running' @((Resolve-LogActionLabel ([string]$Config.action)))
+        $shell.StatusLabel.Text = T 'status_running' @($script:runningActionLabel)
         & $navigateTo 'logs' 'logs'
         $script:timer.Start()
     } catch {
@@ -293,6 +317,16 @@ function Start-JobProcess($Config) {
 $script:timer.Add_Tick({
     $finished = $script:process.HasExited; $logError = $null
     try { Update-Log } catch { $logError = $_.Exception.Message }
+    if (-not $finished -and $script:jobDir) {
+        $progRaw = (Read-SharedLogText @((Join-Path $script:jobDir 'progress.txt'))).Trim()
+        $pct = 0
+        if ([int]::TryParse($progRaw, [ref]$pct)) {
+            $pct = [Math]::Max(0, [Math]::Min(100, $pct))
+            $script:dashCtrls.ProgressBar.Style = 'Blocks'
+            $script:dashCtrls.ProgressBar.Value = $pct
+            $shell.StatusLabel.Text = T 'status_running_pct' @($script:runningActionLabel, $pct)
+        }
+    }
     if ($finished) {
         $script:timer.Stop(); $script:process.WaitForExit(); $code = $script:process.ExitCode
         try { Update-Log } catch { $logError = $_.Exception.Message }
@@ -337,5 +371,17 @@ if ($null -ne $savedProfile) {
         $script:currentTheme = [string]$savedProfile.theme
     }
 }
+$form.Add_Shown({
+    $recent = @(Get-RecentJobLogs $logRoot 1)
+    if ($recent.Count -gt 0) {
+        $lockFile = Join-Path $recent[0].Dir 'running.lock'
+        if (Test-Path -LiteralPath $lockFile -PathType Leaf) {
+            Remove-Item -LiteralPath $lockFile -Force -ErrorAction SilentlyContinue
+            if ([Windows.Forms.MessageBox]::Show((T 'msg_prev_aborted'), (T 'title_prev_aborted'), 'YesNo', 'Warning') -eq 'Yes') {
+                & $navigateTo 'logs' 'logs'
+            }
+        }
+    }
+}.GetNewClosure())
 & $navigateTo 'dashboard' 'summary'
 [void]$form.ShowDialog()

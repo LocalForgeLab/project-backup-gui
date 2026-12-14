@@ -69,25 +69,57 @@
     $logSplit.Controls.Add($histBox, 0, 0); $logSplit.Controls.Add($logBox, 1, 0)
 
     $logBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $logBtns.Dock = 'Bottom'; $logBtns.Height = 38; $logBtns.Tag = 'card'
+    $logBtns.Dock = 'Bottom'; $logBtns.AutoSize = $true; $logBtns.WrapContents = $true; $logBtns.Tag = 'card'
     $logBtns.Padding = New-Object Windows.Forms.Padding(0, 6, 0, 0)
-    $refreshBtn = New-NavButton (T 'btn_refresh_hist') 130 30
-    $openLogBtn = New-NavButton (T 'btn_open_log_dir') 140 30
-    $exportLogBtn = New-NavButton (T 'btn_export_log') 130 30
-    $logBtns.Controls.AddRange(@($refreshBtn, $openLogBtn, $exportLogBtn))
+    $refreshBtn = New-NavButton (T 'btn_refresh_hist') 124 30
+    $openFileBtn = New-NavButton (T 'btn_open_log_file') 124 30
+    $openLogBtn = New-NavButton (T 'btn_open_log_dir') 124 30
+    $exportLogBtn = New-NavButton (T 'btn_export_log') 124 30
+    $logBtns.Controls.AddRange(@($refreshBtn, $openFileBtn, $openLogBtn, $exportLogBtn))
     $logPanel.Controls.AddRange(@($logSplit, $logBtns, $progBar, $logHdr))
 
     $script:histEntries = @()
+    $getSelectedLogDir = {
+        $idx = $histBox.SelectedIndex
+        if ($idx -ge 0 -and $idx -lt $script:histEntries.Count) {
+            return $script:histEntries[$idx].Dir
+        }
+        return $null
+    }.GetNewClosure()
+
     $refreshHistory = {
         $script:histEntries = @(Get-RecentJobLogs $LogRoot 12)
         $histBox.Items.Clear()
         foreach ($e in $script:histEntries) { [void]$histBox.Items.Add($e.Label) }
     }.GetNewClosure()
 
+    $openSelectedLog = {
+        $dir = & $getSelectedLogDir
+        $txt = ''
+        if ($dir) {
+            $txt = Read-SharedLogText @(
+                (Join-Path $dir 'status.log'),
+                (Join-Path $dir 'output.log'),
+                (Join-Path $dir 'error.log')
+            )
+        }
+        if ([string]::IsNullOrWhiteSpace($txt)) { $txt = $logBox.Text }
+        if ([string]::IsNullOrWhiteSpace($txt)) {
+            [void][Windows.Forms.MessageBox]::Show((T 'log_no_content'), (T 'msg_info'))
+            return
+        }
+        $targetFile = if ($dir -and (Test-Path -LiteralPath $dir -PathType Container)) {
+            Join-Path $dir 'view_log.txt'
+        } else {
+            Join-Path $env:TEMP 'backup_view_log.txt'
+        }
+        [IO.File]::WriteAllText($targetFile, $txt, (New-Object Text.UTF8Encoding($true)))
+        Start-Process notepad.exe -ArgumentList "`"$targetFile`""
+    }.GetNewClosure()
+
     $histBox.Add_SelectedIndexChanged({
-        $idx = $histBox.SelectedIndex
-        if ($idx -ge 0 -and $idx -lt $script:histEntries.Count) {
-            $dir = $script:histEntries[$idx].Dir
+        $dir = & $getSelectedLogDir
+        if ($dir) {
             $txt = Read-SharedLogText @(
                 (Join-Path $dir 'status.log'),
                 (Join-Path $dir 'output.log'),
@@ -98,11 +130,15 @@
             $logBox.ScrollToCaret()
         }
     }.GetNewClosure())
+    $histBox.Add_DoubleClick($openSelectedLog)
 
     $refreshBtn.Add_Click($refreshHistory)
+    $openFileBtn.Add_Click($openSelectedLog)
     $openLogBtn.Add_Click({
-        New-Item -ItemType Directory -Path $LogRoot -Force | Out-Null
-        Start-Process explorer.exe -ArgumentList "`"$LogRoot`""
+        $dir = & $getSelectedLogDir
+        $target = if ($dir -and (Test-Path -LiteralPath $dir -PathType Container)) { $dir } else { $LogRoot }
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+        Start-Process explorer.exe -ArgumentList "`"$target`""
     }.GetNewClosure())
     $exportLogBtn.Add_Click({
         if ([string]::IsNullOrWhiteSpace($logBox.Text)) {
@@ -132,17 +168,19 @@
         $fsBtn.Text = T 'btn_fullscreen'
         Set-CardHeaderText $logHdr (T 'log_hdr_title') (T 'log_hdr_sub' @($LogRoot))
         $refreshBtn.Text = T 'btn_refresh_hist'
+        $openFileBtn.Text = T 'btn_open_log_file'
         $openLogBtn.Text = T 'btn_open_log_dir'
         $exportLogBtn.Text = T 'btn_export_log'
         & $refreshHistory
     }.GetNewClosure()
 
     return @{
-        Views          = @{ summary = $sumPanel; theme = $thmPanel; logs = $logPanel }
-        SummaryBox     = $sumBox
-        LogBox         = $logBox
-        ProgressBar    = $progBar
-        RefreshHistory = $refreshHistory
-        ApplyLanguage  = $applyLanguage
+        Views             = @{ summary = $sumPanel; theme = $thmPanel; logs = $logPanel }
+        SummaryBox        = $sumBox
+        LogBox            = $logBox
+        ProgressBar       = $progBar
+        GetSelectedLogDir = $getSelectedLogDir
+        RefreshHistory    = $refreshHistory
+        ApplyLanguage     = $applyLanguage
     }
 }

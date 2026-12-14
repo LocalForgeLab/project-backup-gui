@@ -2,6 +2,7 @@
 . (Join-Path $PSScriptRoot 'i18n_data.ps1')
 . (Join-Path $PSScriptRoot 'i18n.ps1')
 . (Join-Path $PSScriptRoot 'log.ps1')
+. (Join-Path $PSScriptRoot 'atomic_io.ps1')
 . (Join-Path $PSScriptRoot 'profile_store.ps1')
 
 $profilePath = Join-Path $PSScriptRoot 'backup_profile.json'

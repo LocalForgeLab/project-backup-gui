@@ -7,24 +7,68 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 . (Join-Path $PSScriptRoot 'i18n_data.ps1')
 . (Join-Path $PSScriptRoot 'i18n.ps1')
+. (Join-Path $PSScriptRoot 'atomic_io.ps1')
+. (Join-Path $PSScriptRoot 'preflight.ps1')
 . (Join-Path $PSScriptRoot 'incremental.ps1')
+. (Join-Path $PSScriptRoot 'sleep_guard.ps1')
 
 function Write-Status([string]$Message) {
     Write-Output $Message
 }
 
+$script:JobDir = Split-Path -Parent $ConfigPath
+$script:ProgressPath = Join-Path $script:JobDir 'progress.txt'
+$script:StopFlagPath = Join-Path $script:JobDir 'stop.flag'
+$script:LockPath = Join-Path $script:JobDir 'running.lock'
+
+function Test-StopRequested {
+    return (Test-Path -LiteralPath $script:StopFlagPath -PathType Leaf)
+}
+
+function Write-JobProgress([int]$Percent) {
+    $pct = [Math]::Max(0, [Math]::Min(100, $Percent))
+    try {
+        [IO.File]::WriteAllText($script:ProgressPath, "$pct", (New-Object Text.UTF8Encoding($false)))
+    } catch {}
+}
+
 function Copy-WithRobocopy(
     [string]$Source,
     [string]$Destination,
-    [string[]]$ExtraArguments
+    [string[]]$ExtraArguments,
+    [int]$TotalFiles = 0,
+    [int]$BasePct = 0,
+    [int]$SpanPct = 100,
+    $ProgressState = $null
 ) {
     Write-Status (T 'w_copy' @($Source, $Destination))
-    $arguments = @(
-        $Source, $Destination
-    ) + $ExtraArguments + @(
-        '/R:1', '/W:1', '/XJ', '/NP', '/NFL', '/NDL', '/NJH', '/NJS'
-    )
-    & robocopy.exe @arguments
+    if ($TotalFiles -gt 0) {
+        $arguments = @($Source, $Destination) + $ExtraArguments + @(
+            '/R:2', '/W:2', '/XJ', '/NP', '/NDL', '/NJH', '/NJS', '/NC', '/NS'
+        )
+        $lastTick = [Environment]::TickCount
+        & robocopy.exe @arguments | ForEach-Object {
+            if (Test-StopRequested) { throw '__USER_STOP__' }
+            if (-not [string]::IsNullOrWhiteSpace($_)) {
+                if ($null -ne $ProgressState) {
+                    $ProgressState.Done++
+                    $done = $ProgressState.Done
+                } else {
+                    $done = 1
+                }
+                if ([Environment]::TickCount - $lastTick -ge 250) {
+                    $lastTick = [Environment]::TickCount
+                    $ratio = [Math]::Min(0.98, $done / [double]$TotalFiles)
+                    Write-JobProgress ($BasePct + [int]($ratio * $SpanPct))
+                }
+            }
+        }
+    } else {
+        $arguments = @($Source, $Destination) + $ExtraArguments + @(
+            '/R:2', '/W:2', '/XJ', '/NP', '/NFL', '/NDL', '/NJH', '/NJS'
+        )
+        & robocopy.exe @arguments
+    }
     $code = $LASTEXITCODE
     if ($code -ge 8) {
         throw (T 'w_copy_fail' @($code, $Source))
@@ -92,7 +136,8 @@ function Resolve-BackupDestinations($Config) {
 }
 
 function Start-BackupToTarget([string[]]$Sources, [string]$Destination, $Config,
-    $CopyArgs, $EnvArgs, $ExcludedDirs, $ExcludedFiles) {
+    $CopyArgs, $EnvArgs, $ExcludedDirs, $ExcludedFiles,
+    [int]$BasePct = 0, [int]$SpanPct = 100, $PreSnapshot = $null) {
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
     $useInc = $false
     if ($null -ne $Config.PSObject.Properties['incremental']) {
@@ -101,23 +146,31 @@ function Start-BackupToTarget([string[]]$Sources, [string]$Destination, $Config,
 
     $didIncremental = $false
     if ($useInc) {
-        $didIncremental = Invoke-IncrementalBackup $Sources $Destination $ExcludedDirs $ExcludedFiles 5
+        $didIncremental = Invoke-IncrementalBackup $Sources $Destination `
+            $ExcludedDirs $ExcludedFiles 5 $BasePct $SpanPct $PreSnapshot
     }
 
     if (-not $didIncremental) {
         Write-Status (T 'w_full_backup' @($Destination))
+        $snap = if ($null -ne $PreSnapshot) { $PreSnapshot } else {
+            Get-SourceSnapshot $Sources $ExcludedDirs $ExcludedFiles
+        }
+        $totalFiles = [Math]::Max(1, $snap.Count)
+        $progState = @{ Done = 0 }
         if ($Sources.Count -eq 1) {
-            Copy-WithRobocopy $Sources[0] (Join-Path $Destination 'project') $CopyArgs
+            Copy-WithRobocopy $Sources[0] (Join-Path $Destination 'project') `
+                $CopyArgs $totalFiles $BasePct $SpanPct $progState
             Copy-WithRobocopy $Sources[0] (Join-Path $Destination 'env_keys') $EnvArgs
         } else {
             $used = @{}
             foreach ($source in $Sources) {
                 $sub = Get-SafeSubfolderName $source $used
-                Copy-WithRobocopy $source (Join-Path (Join-Path $Destination 'project') $sub) $CopyArgs
+                Copy-WithRobocopy $source (Join-Path (Join-Path $Destination 'project') $sub) `
+                    $CopyArgs $totalFiles $BasePct $SpanPct $progState
                 Copy-WithRobocopy $source (Join-Path (Join-Path $Destination 'env_keys') $sub) $EnvArgs
             }
         }
-        $snap = Get-SourceSnapshot $Sources $ExcludedDirs $ExcludedFiles
+        Write-JobProgress ($BasePct + [int]($SpanPct * 0.98))
         Save-BackupManifest $Destination $snap
     } elseif ($useInc) {
         if ($Sources.Count -eq 1) {
@@ -188,13 +241,71 @@ function Start-Backup($Config) {
     }
     if ($excludedFiles.Count -gt 0) { $copyArguments += @('/XF') + $excludedFiles; $envArguments += @('/XF') + $excludedFiles }
 
-    $idx = 0
-    foreach ($destination in $destinations) {
-        $idx++
-        Write-Status (T 'w_target_step' @($idx, $destinations.Count, $destination))
-        Start-BackupToTarget $sources $destination $Config $copyArguments $envArguments $excluded $excludedFiles
+    $sleepActive = Enable-SleepPrevention
+    if ($sleepActive) { Write-Status (T 'w_sleep_on') }
+    try { [IO.File]::WriteAllText($script:LockPath, (Get-Date -Format 'o')) } catch {}
+    Register-PowerMonitor (Join-Path $script:JobDir 'status.log')
+    try {
+        Write-JobProgress 0
+        $snap = Get-SourceSnapshot $sources $excluded $excludedFiles
+        $totalBytes = Get-SnapshotTotalBytes $snap
+        $failedTargets = [System.Collections.Generic.List[string]]::new()
+        $okCount = 0
+        $idx = 0
+        foreach ($destination in $destinations) {
+            if (Test-StopRequested) { throw '__USER_STOP__' }
+            $idx++
+            $basePct = [int]((($idx - 1) * 100) / $destinations.Count)
+            $nextPct = [int](($idx * 100) / $destinations.Count)
+            $spanPct = [Math]::Max(1, $nextPct - $basePct)
+            Write-Status (T 'w_target_step' @($idx, $destinations.Count, $destination))
+            try {
+                if ($script:PowerResumeFlag) {
+                    [void](Wait-DriveReconnect $destination 10)
+                    $script:PowerResumeFlag = $false
+                }
+                $hasBase = Test-Path -LiteralPath (Join-Path $destination 'project') -PathType Container
+                $hasManifest = Test-Path -LiteralPath (Join-Path $destination '.backup_manifest.json') -PathType Leaf
+                $reqBytes = if ($hasBase -or ([bool]$Config.incremental -and $hasManifest)) { [long]0 } else { $totalBytes }
+                $ready = Test-DestinationReady $destination $reqBytes
+                if (-not $ready.Ok) {
+                    [void](Wait-DriveReconnect $destination 5)
+                    $ready = Test-DestinationReady $destination $reqBytes
+                }
+                if (-not $ready.Ok) { throw $ready.Reason }
+                Start-BackupToTarget $sources $destination $Config $copyArguments $envArguments `
+                    $excluded $excludedFiles $basePct $spanPct $snap
+                Write-JobProgress $nextPct
+                $okCount++
+            } catch {
+                if ($_.Exception.Message -eq '__USER_STOP__') { throw }
+                $errMsg = $_.Exception.Message
+                Write-Status "[오류] 저장 위치 실패 ($destination): $errMsg"
+                [void]$failedTargets.Add("$destination ($errMsg)")
+            }
+        }
+        Write-Status "=== 백업 요약: 성공 $okCount / 전체 $($destinations.Count) ==="
+        if ($failedTargets.Count -gt 0) {
+            throw ("일부 저장 위치 백업 실패: " + ($failedTargets -join '; '))
+        }
+        Write-JobProgress 100
+        Write-Status (T 'w_backup_done')
+    } catch {
+        if ($_.Exception.Message -eq '__USER_STOP__') {
+            Write-Status '[안내] 사용자 요청으로 백업을 안전하게 중지했습니다.'
+            throw '사용자 요청에 의해 백업이 중지되었습니다.'
+        }
+        throw
+    } finally {
+        Unregister-PowerMonitor
+        if (Test-Path -LiteralPath $script:LockPath -PathType Leaf) {
+            Remove-Item -LiteralPath $script:LockPath -Force -ErrorAction SilentlyContinue
+        }
+        if ($sleepActive) {
+            [void](Disable-SleepPrevention)
+            Write-Status (T 'w_sleep_off')
+        }
     }
-    Write-Status (T 'w_backup_done')
 }
 
 function Start-Installation($Config) {

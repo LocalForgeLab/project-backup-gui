@@ -1,4 +1,8 @@
 ﻿function Save-BackupProfile([string]$Path, $Data) {
+    if (Get-Command Save-JsonAtomic -ErrorAction SilentlyContinue) {
+        Save-JsonAtomic $Path $Data 4 $true
+        return
+    }
     $dir = Split-Path -Parent $Path
     if ($dir -and -not (Test-Path -LiteralPath $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -8,6 +12,9 @@
 }
 
 function Load-BackupProfile([string]$Path) {
+    if (Get-Command Read-JsonWithRecovery -ErrorAction SilentlyContinue) {
+        return (Read-JsonWithRecovery $Path)
+    }
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
     try {
         $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8

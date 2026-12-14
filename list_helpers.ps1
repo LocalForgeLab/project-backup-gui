@@ -54,3 +54,18 @@ function Normalize-FilePatterns([string]$RawInput) {
     }
     return $out
 }
+
+function Update-BackupModeButtons($FullBtn, $IncBtn, [bool]$IsIncremental,
+    [scriptblock]$OnThemeControl = $null, $Panel = $null) {
+    $fullTxt = T 'btn_mode_full'
+    $incTxt = T 'btn_mode_inc'
+    $FullBtn.Tag = if ($IsIncremental) { '' } else { 'primary' }
+    $IncBtn.Tag = if ($IsIncremental) { 'primary' } else { '' }
+    $FullBtn.Text = if ($IsIncremental) { $fullTxt } else { [char]0x2713 + ' ' + $fullTxt }
+    $IncBtn.Text = if ($IsIncremental) { [char]0x2713 + ' ' + $incTxt } else { $incTxt }
+    $FullBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9,
+        $(if ($IsIncremental) { [Drawing.FontStyle]::Regular } else { [Drawing.FontStyle]::Bold }))
+    $IncBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9,
+        $(if ($IsIncremental) { [Drawing.FontStyle]::Bold } else { [Drawing.FontStyle]::Regular }))
+    if ($OnThemeControl -and $Panel) { & $OnThemeControl $Panel }
+}
