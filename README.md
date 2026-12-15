@@ -1,4 +1,4 @@
-# project-backup-gui v0.2
+# project-backup-gui v0.3
 
 [한국어 문서 (Korean)](./README.ko.md)
 

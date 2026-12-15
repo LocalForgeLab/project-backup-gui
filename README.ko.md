@@ -1,4 +1,4 @@
-# project-backup-gui v0.2
+# project-backup-gui v0.3
 
 Windows에서 폴더 백업과 복원, 예약 백업을 설정하는 PowerShell GUI입니다.
 
