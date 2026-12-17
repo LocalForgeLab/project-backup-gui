@@ -150,15 +150,22 @@ $subDefs = @{
 $script:subStartBtn = $null
 $script:jobRunning = $false
 
+function Set-RtlRecursive($ctrl, [bool]$isRtl) {
+    $ctrl.RightToLeft = if ($isRtl) {
+        [System.Windows.Forms.RightToLeft]::Yes
+    } else {
+        [System.Windows.Forms.RightToLeft]::No
+    }
+    foreach ($child in $ctrl.Controls) {
+        Set-RtlRecursive $child $isRtl
+    }
+}
+
 $selectLanguage = {
     param([string]$Code)
     Set-UiLanguage $Code
-    if ($Code -eq 'ar') {
-        $form.RightToLeft = [System.Windows.Forms.RightToLeft]::Yes
-        $form.RightToLeftLayout = $false
-    } else {
-        $form.RightToLeft = [System.Windows.Forms.RightToLeft]::No
-    }
+    $form.RightToLeftLayout = $false
+    Set-RtlRecursive $form ($Code -eq 'ar')
     $form.Text = (T 'app_title') + " v$script:AppVersion"
     $shell.MainButtons['dashboard'].Text = T 'nav_dashboard'
     $shell.MainButtons['backup'].Text = T 'nav_backup'
