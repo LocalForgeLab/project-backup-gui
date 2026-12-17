@@ -59,7 +59,10 @@ function T([string]$Key, [object[]]$FmtArgs = @()) {
         $text = $Key
     }
     if ($FmtArgs -and $FmtArgs.Count -gt 0) {
-        try { return [string]::Format($text, $FmtArgs) } catch { return $text }
+        try { $text = [string]::Format($text, $FmtArgs) } catch {}
+    }
+    if ($script:CurrentUiLang -eq 'ar' -and $text -match '[\u0600-\u06FF]') {
+        return (([char]0x202B) + $text + ([char]0x202C))
     }
     return $text
 }

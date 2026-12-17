@@ -156,6 +156,9 @@ function Set-RtlRecursive($ctrl, [bool]$isRtl) {
     } else {
         [System.Windows.Forms.RightToLeft]::No
     }
+    if ($null -ne $ctrl.PSObject.Properties['UseCompatibleTextRendering']) {
+        $ctrl.UseCompatibleTextRendering = $isRtl
+    }
     foreach ($child in $ctrl.Controls) {
         Set-RtlRecursive $child $isRtl
     }
