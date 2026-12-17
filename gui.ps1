@@ -153,6 +153,12 @@ $script:jobRunning = $false
 $selectLanguage = {
     param([string]$Code)
     Set-UiLanguage $Code
+    if ($Code -eq 'ar') {
+        $form.RightToLeft = [System.Windows.Forms.RightToLeft]::Yes
+        $form.RightToLeftLayout = $false
+    } else {
+        $form.RightToLeft = [System.Windows.Forms.RightToLeft]::No
+    }
     $form.Text = (T 'app_title') + " v$script:AppVersion"
     $shell.MainButtons['dashboard'].Text = T 'nav_dashboard'
     $shell.MainButtons['backup'].Text = T 'nav_backup'
