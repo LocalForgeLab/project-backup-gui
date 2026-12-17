@@ -1,11 +1,12 @@
 ﻿$ErrorActionPreference = 'Stop'
+$dataRoot = if ($env:PROJECT_BACKUP_DATA_DIR) { $env:PROJECT_BACKUP_DATA_DIR } else { $PSScriptRoot }
 try {
     . (Join-Path $PSScriptRoot 'i18n_data.ps1')
     . (Join-Path $PSScriptRoot 'i18n.ps1')
     . (Join-Path $PSScriptRoot 'gui.ps1')
 } catch {
     $message = $_.Exception.Message
-    $logPath = Join-Path $PSScriptRoot 'logs\startup_errors.log'
+    $logPath = Join-Path $dataRoot 'logs\startup_errors.log'
     try {
         New-Item -ItemType Directory -Path (
             Split-Path -Parent $logPath

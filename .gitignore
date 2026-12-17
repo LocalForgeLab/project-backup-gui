@@ -26,3 +26,6 @@
 !/startup.ps1
 !/theme.ps1
 !/worker.ps1
+!/packaging/
+!/packaging/launcher.py
+!/packaging/build.ps1

@@ -17,8 +17,9 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'dashboard_views.ps1')
 . (Join-Path $PSScriptRoot 'help_dialog.ps1')
 
-$logRoot = Join-Path $PSScriptRoot 'logs'
-$profilePath = Join-Path $PSScriptRoot 'backup_profile.json'
+$dataRoot = if ($env:PROJECT_BACKUP_DATA_DIR) { $env:PROJECT_BACKUP_DATA_DIR } else { $PSScriptRoot }
+$logRoot = Join-Path $dataRoot 'logs'
+$profilePath = Join-Path $dataRoot 'backup_profile.json'
 $savedProfile = Load-BackupProfile $profilePath
 if ($null -ne $savedProfile -and $null -ne $savedProfile.PSObject.Properties['language'] -and $savedProfile.language) {
     Set-UiLanguage ([string]$savedProfile.language)

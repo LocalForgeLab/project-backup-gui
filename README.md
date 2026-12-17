@@ -4,11 +4,17 @@
 
 A lightweight Windows PowerShell GUI for backing up, incrementally archiving, restoring folders, and installing essential development tools.
 
-## Getting Started
+## Standalone Windows Application
+
+Download `ProjectBackUP.exe` from [Releases](https://github.com/p78349-crypto/project-backup-gui/releases) and run it directly. No additional files or dependency installation are required.
+Settings (`backup_profile.json`) and logs (`logs\`) are saved next to the executable, so run it from a writable folder.
+
+## Run from Source
 
 1. Download all files in this repository into the same folder (`Start_GUI.vbs` requires the `.ps1` modules in the same directory).
 2. Double-click `Start_GUI.vbs` to launch the GUI without a console window.
 3. Choose your source folders and target drives, and test backup & restore with a small sample folder first.
+4. To build the standalone executable yourself, run `powershell -File packaging\build.ps1` (`dist\ProjectBackUP.exe`).
 
 ### Requirements
 

@@ -5,8 +5,9 @@
 . (Join-Path $PSScriptRoot 'atomic_io.ps1')
 . (Join-Path $PSScriptRoot 'profile_store.ps1')
 
-$profilePath = Join-Path $PSScriptRoot 'backup_profile.json'
-$logRoot = Join-Path $PSScriptRoot 'logs'
+$dataRoot = if ($env:PROJECT_BACKUP_DATA_DIR) { $env:PROJECT_BACKUP_DATA_DIR } else { $PSScriptRoot }
+$profilePath = Join-Path $dataRoot 'backup_profile.json'
+$logRoot = Join-Path $dataRoot 'logs'
 $prof = Load-BackupProfile $profilePath
 if ($null -ne $prof -and $null -ne $prof.PSObject.Properties['language'] -and $prof.language) {
     Set-UiLanguage ([string]$prof.language)

@@ -2,11 +2,17 @@
 
 Windows에서 폴더 백업과 복원, 예약 백업을 설정하는 PowerShell GUI입니다.
 
-## 실행
+## Windows 단독 실행
+
+[Releases](https://github.com/p78349-crypto/project-backup-gui/releases)에서 `ProjectBackUP.exe`를 내려받아 실행하세요. 별도 파일이나 의존성 설치 없이 단독으로 실행됩니다.
+설정(`backup_profile.json`)과 로그(`logs\`)는 실행 파일 옆에 저장되므로 쓰기 권한이 있는 폴더에서 실행하세요.
+
+## 소스 코드로 실행
 
 1. 저장소의 파일을 모두 같은 폴더에 내려받습니다. `Start_GUI.vbs` 하나만으로는 실행되지 않습니다.
 2. `Start_GUI.vbs`를 실행하고 백업할 원본 폴더와 저장 위치를 선택합니다.
 3. 처음에는 작은 시험용 폴더로 백업과 복원을 확인한 후 사용하세요.
+4. 단독 EXE를 직접 빌드하려면 `powershell -File packaging\build.ps1`을 실행하세요 (`dist\ProjectBackUP.exe` 생성).
 
 Windows PowerShell 5.1, Windows Forms, Windows Script Host, robocopy가 필요합니다.
 프로그램 설치 기능에는 Windows 패키지 관리자 `winget`이 필요합니다.

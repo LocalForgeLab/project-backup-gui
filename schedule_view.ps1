@@ -68,9 +68,13 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
             return
         }
         & $OnSaveProfile
-        $vbsPath = Join-Path $PSScriptRoot 'Start_Scheduled.vbs'
+        $taskCmd = if ($env:PROJECT_BACKUP_EXE) {
+            "`"$($env:PROJECT_BACKUP_EXE)`" --scheduled"
+        } else {
+            "wscript.exe `"$(Join-Path $PSScriptRoot 'Start_Scheduled.vbs')`""
+        }
         $timeStr = $timePicker.Value.ToString('HH:mm')
-        $scArgs = @('/Create', '/F', '/TN', $taskName, '/TR', "wscript.exe `"$vbsPath`"", '/ST', $timeStr)
+        $scArgs = @('/Create', '/F', '/TN', $taskName, '/TR', $taskCmd, '/ST', $timeStr)
         if ($freqBox.SelectedIndex -eq 1) {
             $scArgs += @('/SC', 'WEEKLY', '/D', [string]$dayBox.SelectedItem)
         } else {
