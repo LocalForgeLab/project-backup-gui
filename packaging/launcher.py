@@ -45,8 +45,9 @@ def _run_selftest(ps_exe: str, rt_dir: Path, data_dir: Path) -> int:
     env = os.environ.copy()
     env["PROJECT_BACKUP_DATA_DIR"] = str(data_dir)
     env["PROJECT_BACKUP_RUNTIME_DIR"] = str(rt_dir)
+    env["PSExecutionPolicyPreference"] = "Bypass"
     proc = subprocess.run(
-        [ps_exe, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", cmd],
+        [ps_exe, "-NoProfile", "-Command", cmd],
         cwd=str(data_dir),
         env=env,
         capture_output=True,
@@ -73,6 +74,7 @@ def main() -> int:
     target = rt_dir / ("run_scheduled.ps1" if scheduled else "startup.ps1")
     env = os.environ.copy()
     env["PROJECT_BACKUP_DATA_DIR"] = str(data_dir)
+    env["PSExecutionPolicyPreference"] = "Bypass"
     if getattr(sys, "frozen", False):
         env["PROJECT_BACKUP_EXE"] = str(Path(sys.executable).resolve())
 
@@ -80,10 +82,6 @@ def main() -> int:
         ps_exe,
         "-NoProfile",
         "-STA",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-WindowStyle",
-        "Hidden",
         "-File",
         str(target),
     ]
