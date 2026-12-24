@@ -226,7 +226,7 @@ $selectLanguage = {
     $shell.MainButtons['restore'].Text = T 'nav_restore'
     $shell.MainButtons['logs'].Text = T 'nav_logs'
     $shell.ThemeButton.Text = (T 'nav_theme') + ' ▾'
-    $shell.LangButton.Text = (Get-UiLanguageName) + ' ▾'
+    $shell.LangButton.Text = 'Language ▾'
     $shell.HelpButton.Text = '? ' + (T 'nav_help')
     if (-not $script:jobRunning) {
         $shell.StatusLabel.Text = T 'status_ready'

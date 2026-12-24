@@ -152,7 +152,7 @@ function Initialize-NavShell($Form) {
 
     $themeBtn = New-NavButton ((T 'nav_theme') + ' ▾') 96 30
     $themeBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
-    $langBtn = New-NavButton ((Get-UiLanguageName) + ' ▾') 112 30
+    $langBtn = New-NavButton 'Language ▾' 112 30
     $langBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
     $fsBtn = New-NavButton 'F11' 56 30
     $fsBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
