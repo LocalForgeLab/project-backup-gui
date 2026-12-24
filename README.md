@@ -1,4 +1,4 @@
-# project-backup-gui v0.3
+# project-backup-gui v0.4.0
 
 [한국어 문서 (Korean)](./README.ko.md)
 
@@ -6,8 +6,8 @@ A lightweight Windows PowerShell GUI for backing up, incrementally archiving, re
 
 ## Standalone Windows Application
 
-Download `ProjectBackUP.exe` from [Releases](https://github.com/p78349-crypto/project-backup-gui/releases) and run it directly. No additional files or dependency installation are required.
-Settings (`backup_profile.json`) and logs (`logs\`) are saved next to the executable, so run it from a writable folder.
+Download `ProjectBackUP.exe` from [Releases](https://github.com/LocalForgeLab/project-backup-gui/releases) and run it directly. No additional files or dependency installation are required.
+Settings (`backup_profile.json`) are saved next to the executable, and logs default to `Documents\ProjectBackUP\logs` (or a custom log folder you choose in the Logs ribbon).
 
 ## Run from Source
 
@@ -31,6 +31,7 @@ Settings (`backup_profile.json`) and logs (`logs\`) are saved next to the execut
 - **Sleep Prevention & Crisis Recovery**: Blocks system sleep during backup, uses atomic JSON writes with `.bak` auto-recovery, isolates multi-drive errors, and detects abnormal stops (`running.lock`).
 - **Restore & Essential Tools**: Copy any backup folder back to a target path, or batch-install 12 common developer tools via `winget`.
 - **Scheduled Backup**: Register or remove silent daily/weekly backups in Windows Task Scheduler.
+- **2-Tier Ribbon UI & Hover Help**: Compact top tab bar + contextual ribbon toolbar with a 1-line bottom hover help bar and warning highlights.
 - **15 Languages & 5 Themes**: Instant UI, dialog, log, and help switching across 15 languages (Korean, English, Japanese, Simplified/Traditional Chinese, Spanish, French, German, Russian, Arabic, Hindi, Portuguese, Indonesian, Vietnamese, Italian), 5 themes (Dark, Nord Aurora, Warm Charcoal, Sepia, Light), and `F11` full-screen mode.
 
 ## Important Notes & Limitations

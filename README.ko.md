@@ -1,11 +1,11 @@
-# project-backup-gui v0.3
+# project-backup-gui v0.4.0
 
 Windows에서 폴더 백업과 복원, 예약 백업을 설정하는 PowerShell GUI입니다.
 
 ## Windows 단독 실행
 
-[Releases](https://github.com/p78349-crypto/project-backup-gui/releases)에서 `ProjectBackUP.exe`를 내려받아 실행하세요. 별도 파일이나 의존성 설치 없이 단독으로 실행됩니다.
-설정(`backup_profile.json`)과 로그(`logs\`)는 실행 파일 옆에 저장되므로 쓰기 권한이 있는 폴더에서 실행하세요.
+[Releases](https://github.com/LocalForgeLab/project-backup-gui/releases)에서 `ProjectBackUP.exe`를 내려받아 실행하세요. 별도 파일이나 의존성 설치 없이 단독으로 실행됩니다.
+설정(`backup_profile.json`)은 실행 파일 옆에 저장되며, 로그는 기본적으로 `내 문서\ProjectBackUP\logs`에 저장됩니다(로그 탭에서 저장 경로 변경 가능).
 
 ## 소스 코드로 실행
 
@@ -27,6 +27,7 @@ Windows PowerShell 5.1, Windows Forms, Windows Script Host, robocopy가 필요�
 - 실행 중 과거 로그 조회 및 통합 로그(메모장)·선택 로그 폴더 바로 열기
 - Windows 작업 스케줄러 예약, 실행 로그 및 설정 내보내기
 - VS Code 설정과 `.claude` 폴더 백업, 선택한 개발 도구 설치
+- 2단 리본 UI(상단 탭 + 기능별 리본 버튼) 및 하단 1줄 호버 도움말 제공
 - 상단 우측 메뉴에서 15개국 언어 실시간 전환 및 다국어 도움말 제공
 - 5종 테마(다크 · 노드 오로라 · 웜 차콜 · 세피아 · 라이트) 및 F11 전체 화면
 
