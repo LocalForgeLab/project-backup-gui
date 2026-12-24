@@ -19,6 +19,7 @@
 !/nav_layout.ps1
 !/preflight.ps1
 !/profile_store.ps1
+!/hover_help.ps1
 !/restore_views.ps1
 !/ribbon_icons.ps1
 !/run_scheduled.ps1

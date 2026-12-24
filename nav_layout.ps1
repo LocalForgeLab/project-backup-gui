@@ -129,13 +129,32 @@ function Initialize-NavShell($Form) {
     $contentBox.Tag = 'card'
     $root.Controls.Add($contentBox, 0, 2)
 
+    $bottomBar = New-Object Windows.Forms.TableLayoutPanel
+    $bottomBar.Dock = 'Fill'
+    $bottomBar.ColumnCount = 2
+    $bottomBar.RowCount = 1
+    $bottomBar.Margin = New-Object Windows.Forms.Padding(0)
+    [void]$bottomBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('AutoSize')))
+    [void]$bottomBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
+    $root.Controls.Add($bottomBar, 0, 3)
+
     $statusLbl = New-Object Windows.Forms.Label
+    $statusLbl.AutoSize = $true
     $statusLbl.Dock = 'Fill'
-    $statusLbl.Padding = New-Object Windows.Forms.Padding(12, 0, 12, 0)
+    $statusLbl.Padding = New-Object Windows.Forms.Padding(12, 0, 14, 0)
     $statusLbl.Text = T 'status_ready'
     $statusLbl.Tag = 'muted'
     $statusLbl.TextAlign = 'MiddleLeft'
-    $root.Controls.Add($statusLbl, 0, 3)
+    [void]$bottomBar.Controls.Add($statusLbl, 0, 0)
+
+    $hintLbl = New-Object Windows.Forms.Label
+    $hintLbl.Dock = 'Fill'
+    $hintLbl.AutoEllipsis = $true
+    $hintLbl.Padding = New-Object Windows.Forms.Padding(6, 0, 12, 0)
+    $hintLbl.Text = ''
+    $hintLbl.Tag = 'muted'
+    $hintLbl.TextAlign = 'MiddleLeft'
+    [void]$bottomBar.Controls.Add($hintLbl, 1, 0)
 
     $mainButtons = [ordered]@{
         dashboard = New-NavButton (T 'nav_dashboard') 108 33
@@ -175,5 +194,6 @@ function Initialize-NavShell($Form) {
         SubBar           = $subBar
         ContentBox       = $contentBox
         StatusLabel      = $statusLbl
+        HintLabel        = $hintLbl
     }
 }

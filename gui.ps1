@@ -40,6 +40,7 @@ function Invoke-SafeCallback([string]$Name, [scriptblock]$Callback, [object[]]$A
 . (Join-Path $PSScriptRoot 'atomic_io.ps1')
 . (Join-Path $PSScriptRoot 'profile_store.ps1')
 . (Join-Path $PSScriptRoot 'ribbon_icons.ps1')
+. (Join-Path $PSScriptRoot 'hover_help.ps1')
 . (Join-Path $PSScriptRoot 'theme.ps1')
 . (Join-Path $PSScriptRoot 'nav_layout.ps1')
 . (Join-Path $PSScriptRoot 'list_helpers.ps1')
@@ -73,6 +74,7 @@ $form.Font = New-Object Drawing.Font('Malgun Gothic', 9)
 $shell = Initialize-NavShell $form
 $themes = Get-DarkThemes
 $script:currentTheme = '다크'
+Set-HoverHintLabel $shell.HintLabel { $themes[$script:currentTheme] }
 $script:activeMain = 'dashboard'
 $script:activeSub = 'summary'
 $script:isFullScreen = $false
@@ -178,21 +180,21 @@ $script:dashCtrls = New-DashboardAndLogViews $logRoot @($themes.Keys) `
 
 $subDefs = @{
     dashboard = @(
-        @{ Key = 'summary'; TextKey = 'sub_summary'; Icon = 'summary'; Width = 96;  View = $script:dashCtrls.Views.summary },
-        @{ Key = 'theme';   TextKey = 'sub_theme';   Icon = 'theme';   Width = 104; View = $script:dashCtrls.Views.theme }
+        @{ Key = 'summary'; TextKey = 'sub_summary'; Icon = 'summary'; Hint = 'hint_summary';    Width = 96;  View = $script:dashCtrls.Views.summary },
+        @{ Key = 'theme';   TextKey = 'sub_theme';   Icon = 'theme';   Hint = 'hint_theme_view'; Width = 104; View = $script:dashCtrls.Views.theme }
     )
     backup = @(
-        @{ Key = 'sources';  TextKey = 'sub_sources';  Icon = 'sources';  Width = 116; View = $script:backupCtrls.Views.sources },
-        @{ Key = 'excludes'; TextKey = 'sub_excludes'; Icon = 'excludes'; Width = 96;  View = $script:backupCtrls.Views.excludes },
-        @{ Key = 'drive';    TextKey = 'sub_drive';    Icon = 'drive';    Width = 108; View = $script:backupCtrls.Views.drive },
-        @{ Key = 'schedule'; TextKey = 'sub_schedule'; Icon = 'schedule'; Width = 96;  View = $script:scheduleCtrls.Panel }
+        @{ Key = 'sources';  TextKey = 'sub_sources';  Icon = 'sources';  Hint = 'hint_set_sources'; Width = 116; View = $script:backupCtrls.Views.sources },
+        @{ Key = 'excludes'; TextKey = 'sub_excludes'; Icon = 'excludes'; Hint = 'hint_tab_backup';  Width = 96;  View = $script:backupCtrls.Views.excludes },
+        @{ Key = 'drive';    TextKey = 'sub_drive';    Icon = 'drive';    Hint = 'hint_set_drive';   Width = 108; View = $script:backupCtrls.Views.drive },
+        @{ Key = 'schedule'; TextKey = 'sub_schedule'; Icon = 'schedule'; Hint = 'hint_sched_chk';   Width = 96;  View = $script:scheduleCtrls.Panel }
     )
     restore = @(
-        @{ Key = 'folder';  TextKey = 'sub_restore_folder'; Icon = 'restore'; Width = 120; View = $script:restoreCtrls.Views.folder },
-        @{ Key = 'install'; TextKey = 'sub_install';        Icon = 'install'; Width = 128; View = $script:restoreCtrls.Views.install }
+        @{ Key = 'folder';  TextKey = 'sub_restore_folder'; Icon = 'restore'; Hint = 'hint_restore_view'; Width = 120; View = $script:restoreCtrls.Views.folder },
+        @{ Key = 'install'; TextKey = 'sub_install';        Icon = 'install'; Hint = 'hint_install_view'; Width = 128; View = $script:restoreCtrls.Views.install }
     )
     logs = @(
-        @{ Key = 'logs'; TextKey = 'sub_logs'; Icon = 'logs'; Width = 116; View = $script:dashCtrls.Views.logs }
+        @{ Key = 'logs'; TextKey = 'sub_logs'; Icon = 'logs'; Hint = 'hint_logs_view'; Width = 116; View = $script:dashCtrls.Views.logs }
     )
 }
 
@@ -267,6 +269,7 @@ $navigateTo = {
         }
         $m = $MainKey; $s = $def.Key
         $subBtn.Add_Click({ Invoke-SafeCallback 'navigation.sub' $navigateTo @($m, $s) }.GetNewClosure())
+        if ($def.Hint) { Register-HoverHelp $subBtn $def.Hint }
         $actionBtns += $subBtn
     }
     [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T ("nav_$MainKey")) $actionBtns))
@@ -275,49 +278,65 @@ $navigateTo = {
         [void]$shell.SubBar.Controls.Add((New-RibbonSeparator))
         $b1 = New-RibbonActionButton (T 'btn_set_sources') 92 'sources'
         $b1.Add_Click({ Invoke-SafeCallback 'dash.src' $navigateTo @('backup', 'sources') }.GetNewClosure())
+        Register-HoverHelp $b1 'hint_set_sources'
         $b2 = New-RibbonActionButton (T 'btn_set_drive') 84 'drive'
         $b2.Add_Click({ Invoke-SafeCallback 'dash.drv' $navigateTo @('backup', 'drive') }.GetNewClosure())
+        Register-HoverHelp $b2 'hint_set_drive'
         $b3 = New-RibbonActionButton (T 'btn_export_all') 84 'export'
         $b3.Add_Click({ Invoke-SafeCallback 'dash.exp' $exportAllSettings }.GetNewClosure())
+        Register-HoverHelp $b3 'hint_export_all'
         $b4 = New-RibbonActionButton (T 'btn_import_all') 84 'load'
         $b4.Add_Click({ Invoke-SafeCallback 'dash.imp' $importAllSettings }.GetNewClosure())
+        Register-HoverHelp $b4 'hint_import_all'
         $b5 = New-RibbonActionButton (T 'btn_reset_all') 80 'reset'
         $b5.Add_Click({ Invoke-SafeCallback 'dash.rst' $resetAllSettings }.GetNewClosure())
+        Register-HoverHelp $b5 'hint_reset_all' $true
         [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T 'btn_save_cfg') @($b1, $b2, $b3, $b4, $b5)))
     } elseif ($MainKey -eq 'backup') {
         $ctxBtns = @()
         if ($SubKey -eq 'sources') {
             $ba = New-RibbonActionButton (T 'btn_add_folder') 74 'add'
             $ba.Add_Click({ Invoke-SafeCallback 'bak.addsrc' $script:backupCtrls.Actions.AddSource }.GetNewClosure())
+            Register-HoverHelp $ba 'hint_add_folder'
             $bd = New-RibbonActionButton (T 'btn_del_sel') 74 'delete'
             $bd.Add_Click({ Invoke-SafeCallback 'bak.delsrc' $script:backupCtrls.Actions.DelSource }.GetNewClosure())
+            Register-HoverHelp $bd 'hint_del_sel' $true
             $isInc = & $script:backupCtrls.IsIncremental
             $bf = New-RibbonActionButton (T 'btn_mode_full') 74 'check'
             if (-not $isInc) { $bf.Tag = 'ribbon_action_active' }
             $bf.Add_Click({ Invoke-SafeCallback 'bak.full' $script:backupCtrls.Actions.SetFull; & $navigateTo 'backup' 'sources' }.GetNewClosure())
+            Register-HoverHelp $bf 'hint_mode_full'
             $bi = New-RibbonActionButton (T 'btn_mode_inc') 74 'refresh'
             if ($isInc) { $bi.Tag = 'ribbon_action_active' }
             $bi.Add_Click({ Invoke-SafeCallback 'bak.inc' $script:backupCtrls.Actions.SetInc; & $navigateTo 'backup' 'sources' }.GetNewClosure())
+            Register-HoverHelp $bi 'hint_mode_inc'
             $ctxBtns = @($ba, $bd, $bf, $bi)
         } elseif ($SubKey -eq 'excludes') {
             $bs = New-RibbonActionButton (T 'btn_save_cfg') 80 'save'
             $bs.Add_Click({ Invoke-SafeCallback 'bak.save' $script:backupCtrls.Actions.SaveCfg }.GetNewClosure())
+            Register-HoverHelp $bs 'hint_save_cfg'
             $bl = New-RibbonActionButton (T 'btn_load_cfg') 80 'load'
             $bl.Add_Click({ Invoke-SafeCallback 'bak.load' $script:backupCtrls.Actions.LoadCfg }.GetNewClosure())
+            Register-HoverHelp $bl 'hint_load_cfg'
             $ctxBtns = @($bs, $bl)
         } elseif ($SubKey -eq 'drive') {
             $ba = New-RibbonActionButton (T 'btn_add_drive') 88 'add'
             $ba.Add_Click({ Invoke-SafeCallback 'bak.adddst' $script:backupCtrls.Actions.AddDest }.GetNewClosure())
+            Register-HoverHelp $ba 'hint_add_drive'
             $bd = New-RibbonActionButton (T 'btn_del_sel') 78 'delete'
             $bd.Add_Click({ Invoke-SafeCallback 'bak.deldst' $script:backupCtrls.Actions.DelDest }.GetNewClosure())
+            Register-HoverHelp $bd 'hint_del_sel' $true
             $ctxBtns = @($ba, $bd)
         } elseif ($SubKey -eq 'schedule') {
             $br = New-RibbonActionButton (T 'btn_sched_reg') 96 'save'
             $br.Add_Click({ Invoke-SafeCallback 'sch.reg' $script:scheduleCtrls.Actions.Register }.GetNewClosure())
+            Register-HoverHelp $br 'hint_sched_reg'
             $bd = New-RibbonActionButton (T 'btn_sched_del') 78 'delete'
             $bd.Add_Click({ Invoke-SafeCallback 'sch.del' $script:scheduleCtrls.Actions.Delete }.GetNewClosure())
+            Register-HoverHelp $bd 'hint_sched_del' $true
             $bc = New-RibbonActionButton (T 'btn_sched_chk') 88 'refresh'
             $bc.Add_Click({ Invoke-SafeCallback 'sch.chk' $script:scheduleCtrls.Actions.Refresh }.GetNewClosure())
+            Register-HoverHelp $bc 'hint_sched_chk'
             $ctxBtns = @($br, $bd, $bc)
         }
         if ($ctxBtns.Count -gt 0) {
@@ -341,6 +360,8 @@ $navigateTo = {
                 Invoke-SafeCallback 'backup.start' $script:backupCtrls.StartBackup
             }
         }.GetNewClosure())
+        if ($script:jobRunning) { Register-HoverHelp $startBtn 'hint_stop_backup' $true }
+        else { Register-HoverHelp $startBtn 'hint_start_backup' }
         [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T 'nav_backup') @($startBtn)))
         $script:subStartBtn = $startBtn
     } elseif ($MainKey -eq 'restore') {
@@ -350,17 +371,21 @@ $navigateTo = {
             $rb.Tag = 'primary'; $rb.Enabled = (-not $script:jobRunning)
             $rb.Font = New-Object Drawing.Font('Malgun Gothic', 8.5, [Drawing.FontStyle]::Bold)
             $rb.Add_Click({ Invoke-SafeCallback 'res.start' $script:restoreCtrls.Actions.StartRestore }.GetNewClosure())
+            Register-HoverHelp $rb 'hint_start_restore'
             [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T 'nav_restore') @($rb)))
             $script:ribbonRestoreBtn = $rb
         } else {
             $sa = New-RibbonActionButton (T 'btn_sel_all') 80 'check'
             $sa.Add_Click({ Invoke-SafeCallback 'inst.all' $script:restoreCtrls.Actions.SelectAll }.GetNewClosure())
+            Register-HoverHelp $sa 'hint_sel_all'
             $sn = New-RibbonActionButton (T 'btn_sel_none') 80 'delete'
             $sn.Add_Click({ Invoke-SafeCallback 'inst.none' $script:restoreCtrls.Actions.SelectNone }.GetNewClosure())
+            Register-HoverHelp $sn 'hint_sel_none'
             $ib = New-RibbonActionButton (T 'btn_start_install') 112 'install'
             $ib.Tag = 'primary'; $ib.Enabled = (-not $script:jobRunning)
             $ib.Font = New-Object Drawing.Font('Malgun Gothic', 8.5, [Drawing.FontStyle]::Bold)
             $ib.Add_Click({ Invoke-SafeCallback 'inst.start' $script:restoreCtrls.Actions.StartInstall }.GetNewClosure())
+            Register-HoverHelp $ib 'hint_start_install'
             [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T 'nav_restore') @($sa, $sn, $ib)))
             $script:ribbonInstallBtn = $ib
         }
@@ -368,14 +393,19 @@ $navigateTo = {
         [void]$shell.SubBar.Controls.Add((New-RibbonSeparator))
         $lr = New-RibbonActionButton (T 'btn_refresh_hist') 88 'refresh'
         $lr.Add_Click({ Invoke-SafeCallback 'log.ref' $script:dashCtrls.LogActions.Refresh }.GetNewClosure())
+        Register-HoverHelp $lr 'hint_refresh_hist'
         $lo = New-RibbonActionButton (T 'btn_open_log_file') 88 'logs'
         $lo.Add_Click({ Invoke-SafeCallback 'log.file' $script:dashCtrls.LogActions.OpenFile }.GetNewClosure())
+        Register-HoverHelp $lo 'hint_open_log_file'
         $ld = New-RibbonActionButton (T 'btn_open_log_dir') 88 'folder_open'
         $ld.Add_Click({ Invoke-SafeCallback 'log.dir' $script:dashCtrls.LogActions.OpenDir }.GetNewClosure())
+        Register-HoverHelp $ld 'hint_open_log_dir'
         $le = New-RibbonActionButton (T 'btn_export_log') 88 'export'
         $le.Add_Click({ Invoke-SafeCallback 'log.exp' $script:dashCtrls.LogActions.Export }.GetNewClosure())
+        Register-HoverHelp $le 'hint_export_log'
         $lp = New-RibbonActionButton (T 'btn_select_log_root') 88 'sources'
         $lp.Add_Click({ Invoke-SafeCallback 'log.root' $script:dashCtrls.LogActions.SelectRoot }.GetNewClosure())
+        Register-HoverHelp $lp 'hint_select_log_root'
         [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T 'nav_logs') @($lr, $lo, $ld, $le, $lp)))
     }
 
@@ -389,7 +419,12 @@ $navigateTo = {
 foreach ($k in $shell.MainButtons.Keys) {
     $mk = $k
     $shell.MainButtons[$k].Add_Click({ & $navigateTo $mk }.GetNewClosure())
+    Register-HoverHelp $shell.MainButtons[$k] "hint_tab_$k"
 }
+Register-HoverHelp $shell.ThemeButton 'hint_theme'
+Register-HoverHelp $shell.LangButton 'hint_lang'
+Register-HoverHelp $shell.FullScreenButton 'hint_fs'
+Register-HoverHelp $shell.HelpButton 'hint_help'
 
 $themeMenu = New-Object Windows.Forms.ContextMenuStrip
 $script:themeMenuRef = $themeMenu
