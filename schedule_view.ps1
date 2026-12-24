@@ -39,21 +39,14 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
     $timePicker.CustomFormat = 'HH:mm'; $timePicker.Format = 'Custom'
     $timePicker.SetBounds(290, 36, 110, 26)
 
-    $regBtn = New-Object Windows.Forms.Button; $regBtn.Text = T 'btn_sched_reg'; $regBtn.Tag = 'primary'
-    $regBtn.SetBounds(0, 78, 150, 34)
-    $delBtn = New-Object Windows.Forms.Button; $delBtn.Text = T 'btn_sched_del'
-    $delBtn.SetBounds(160, 78, 120, 34)
-    $chkBtn = New-Object Windows.Forms.Button; $chkBtn.Text = T 'btn_sched_chk'
-    $chkBtn.SetBounds(290, 78, 120, 34)
-
     $statusBox = New-Object Windows.Forms.TextBox
     $statusBox.Multiline = $true; $statusBox.ReadOnly = $true; $statusBox.ScrollBars = 'Vertical'
-    $statusBox.SetBounds(0, 126, 620, 110); $statusBox.Anchor = 'Top, Bottom, Left, Right'
+    $statusBox.SetBounds(0, 78, 620, 160); $statusBox.Anchor = 'Top, Bottom, Left, Right'
     $statusBox.Text = Get-TaskStatusText $taskName
 
     $body.Controls.AddRange(@(
         $lblFreq, $freqBox, $lblDay, $dayBox, $lblTime, $timePicker,
-        $regBtn, $delBtn, $chkBtn, $statusBox
+        $statusBox
     ))
     $panel.Controls.AddRange(@($body, $hdr))
 
@@ -61,7 +54,7 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
         $dayBox.Enabled = ($freqBox.SelectedIndex -eq 1)
     }.GetNewClosure())
 
-    $regBtn.Add_Click({
+    $regAction = {
         $cfg = & $GetCurrentConfig
         if (@($cfg.sources).Count -eq 0 -or @($cfg.destinations).Count -eq 0) {
             [void][Windows.Forms.MessageBox]::Show((T 'msg_sched_need_paths'), (T 'title_need_cfg'))
@@ -87,9 +80,9 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
             [void][Windows.Forms.MessageBox]::Show((T 'msg_sched_ok' @($timeStr)), (T 'title_sched_ok'))
         }
         $statusBox.Text = Get-TaskStatusText $taskName
-    }.GetNewClosure())
+    }.GetNewClosure()
 
-    $delBtn.Add_Click({
+    $delAction = {
         $res = Invoke-Schtasks @('/Delete', '/F', '/TN', $taskName)
         if ($res.Code -ne 0) {
             [void][Windows.Forms.MessageBox]::Show(($res.Output -join "`r`n"), (T 'title_sched_del_info'))
@@ -97,11 +90,11 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
             [void][Windows.Forms.MessageBox]::Show((T 'msg_sched_del_ok'), (T 'title_del_ok'))
         }
         $statusBox.Text = Get-TaskStatusText $taskName
-    }.GetNewClosure())
+    }.GetNewClosure()
 
-    $chkBtn.Add_Click({
+    $chkAction = {
         $statusBox.Text = Get-TaskStatusText $taskName
-    }.GetNewClosure())
+    }.GetNewClosure()
 
     $exportSchedule = {
         @{
@@ -140,9 +133,6 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
         $freqBox.SelectedIndex = if ($curIdx -eq 1) { 1 } else { 0 }
         $lblDay.Text = T 'lbl_day'
         $lblTime.Text = T 'lbl_time'
-        $regBtn.Text = T 'btn_sched_reg'
-        $delBtn.Text = T 'btn_sched_del'
-        $chkBtn.Text = T 'btn_sched_chk'
         $statusBox.Text = Get-TaskStatusText $taskName
     }.GetNewClosure()
 
@@ -151,5 +141,10 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
         ExportSchedule = $exportSchedule
         ApplySchedule  = $applySchedule
         ApplyLanguage  = $applyLanguage
+        Actions        = @{
+            Register = $regAction
+            Delete   = $delAction
+            Refresh  = $chkAction
+        }
     }
 }

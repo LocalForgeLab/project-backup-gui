@@ -1,4 +1,49 @@
-﻿function Write-JobStatus([string]$JobDir, [string]$Message) {
+﻿function Get-DefaultLogRoot {
+    $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
+    if ([string]::IsNullOrWhiteSpace($documents)) {
+        $documents = Join-Path $env:USERPROFILE 'Documents'
+    }
+    return Join-Path $documents 'ProjectBackUP\logs'
+}
+
+function Initialize-LogRoot([string]$LegacyRoot) {
+    $defaultRoot = Get-DefaultLogRoot
+    New-Item -ItemType Directory -Path $defaultRoot -Force | Out-Null
+    if ($LegacyRoot -and (Test-Path -LiteralPath $LegacyRoot -PathType Container) -and
+        ([IO.Path]::GetFullPath($LegacyRoot) -ne [IO.Path]::GetFullPath($defaultRoot))) {
+        Get-ChildItem -LiteralPath $LegacyRoot -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                $target = Join-Path $defaultRoot $_.Name
+                if (-not (Test-Path -LiteralPath $target)) {
+                    Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+                }
+            }
+    }
+    return $defaultRoot
+}
+
+function Resolve-LogRoot([string]$ConfiguredRoot, [string]$LegacyRoot) {
+    $targetRoot = $null
+    if (-not [string]::IsNullOrWhiteSpace($ConfiguredRoot)) {
+        $targetRoot = [string]$ConfiguredRoot
+    } else {
+        $targetRoot = Get-DefaultLogRoot
+    }
+    New-Item -ItemType Directory -Path $targetRoot -Force | Out-Null
+    if ($LegacyRoot -and (Test-Path -LiteralPath $LegacyRoot -PathType Container) -and
+        ([IO.Path]::GetFullPath($LegacyRoot) -ne [IO.Path]::GetFullPath($targetRoot))) {
+        Get-ChildItem -LiteralPath $LegacyRoot -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                $target = Join-Path $targetRoot $_.Name
+                if (-not (Test-Path -LiteralPath $target)) {
+                    Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+                }
+            }
+    }
+    return $targetRoot
+}
+
+function Write-JobStatus([string]$JobDir, [string]$Message) {
     $time = Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'
     Add-Content -LiteralPath (Join-Path $JobDir 'status.log') `
         -Value "[$time] $Message" -Encoding UTF8

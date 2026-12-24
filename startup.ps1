@@ -6,12 +6,15 @@ try {
     . (Join-Path $PSScriptRoot 'gui.ps1')
 } catch {
     $message = $_.Exception.Message
-    $logPath = Join-Path $dataRoot 'logs\startup_errors.log'
+    $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
+    if ([string]::IsNullOrWhiteSpace($documents)) { $documents = Join-Path $env:USERPROFILE 'Documents' }
+    $logRoot = Join-Path $documents 'ProjectBackUP\logs'
+    $logPath = Join-Path $logRoot 'startup_errors.log'
     try {
         New-Item -ItemType Directory -Path (
             Split-Path -Parent $logPath
         ) -Force | Out-Null
-        $entry = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz') $message"
+        $entry = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')`r`n$($_ | Format-List * -Force | Out-String)`r`n"
         Add-Content -LiteralPath $logPath -Value $entry -Encoding UTF8
     } catch {
         $failMsg = if (Get-Command T -ErrorAction SilentlyContinue) { T 'startup_log_fail' @($_.Exception.Message) } else { "로그 저장 실패: $($_.Exception.Message)" }

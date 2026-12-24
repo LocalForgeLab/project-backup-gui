@@ -1,6 +1,7 @@
 ﻿function New-DashboardAndLogViews([string]$LogRoot, [string[]]$ThemeNames,
     [scriptblock]$OnNavigate, [scriptblock]$OnSelectTheme, [scriptblock]$OnFullScreen,
-    [scriptblock]$OnExportAll, [scriptblock]$OnImportAll, [scriptblock]$OnResetAll) {
+    [scriptblock]$OnExportAll, [scriptblock]$OnImportAll, [scriptblock]$OnResetAll,
+    [scriptblock]$OnSelectLogRoot = $null) {
 
     # 1) 대시보드 - 상태 요약
     $sumPanel = New-Object Windows.Forms.Panel; $sumPanel.Dock = 'Fill'; $sumPanel.Tag = 'card'
@@ -9,22 +10,7 @@
     $sumBox.Dock = 'Fill'; $sumBox.Multiline = $true; $sumBox.ReadOnly = $true
     $sumBox.ScrollBars = 'Vertical'
     $sumBox.Font = New-Object Drawing.Font('Malgun Gothic', 10)
-    $sumBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $sumBtns.Dock = 'Bottom'; $sumBtns.AutoSize = $true; $sumBtns.WrapContents = $true; $sumBtns.Tag = 'card'
-    $sumBtns.Padding = New-Object Windows.Forms.Padding(0, 6, 0, 0)
-    $goSrcBtn = New-NavButton (T 'btn_set_sources') 124 30
-    $goDrvBtn = New-NavButton (T 'btn_set_drive') 124 30; $goDrvBtn.Tag = 'primary'
-    $exportAllBtn = New-NavButton (T 'btn_export_all') 116 30
-    $importAllBtn = New-NavButton (T 'btn_import_all') 116 30
-    $resetAllBtn = New-NavButton (T 'btn_reset_all') 108 30
-    $sumBtns.Controls.AddRange(@($goSrcBtn, $goDrvBtn, $exportAllBtn, $importAllBtn, $resetAllBtn))
-    $sumPanel.Controls.AddRange(@($sumBox, $sumBtns, $sumHdr))
-
-    $goSrcBtn.Add_Click({ & $OnNavigate 'backup' 'sources' }.GetNewClosure())
-    $goDrvBtn.Add_Click({ & $OnNavigate 'backup' 'drive' }.GetNewClosure())
-    $exportAllBtn.Add_Click({ & $OnExportAll }.GetNewClosure())
-    $importAllBtn.Add_Click({ & $OnImportAll }.GetNewClosure())
-    $resetAllBtn.Add_Click({ & $OnResetAll }.GetNewClosure())
+    $sumPanel.Controls.AddRange(@($sumBox, $sumHdr))
 
     # 2) 대시보드 - 테마 / 화면
     $thmPanel = New-Object Windows.Forms.Panel; $thmPanel.Dock = 'Fill'; $thmPanel.Tag = 'card'
@@ -67,16 +53,7 @@
     $logBox = New-Object Windows.Forms.TextBox
     $logBox.Dock = 'Fill'; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.ScrollBars = 'Vertical'
     $logSplit.Controls.Add($histBox, 0, 0); $logSplit.Controls.Add($logBox, 1, 0)
-
-    $logBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $logBtns.Dock = 'Bottom'; $logBtns.AutoSize = $true; $logBtns.WrapContents = $true; $logBtns.Tag = 'card'
-    $logBtns.Padding = New-Object Windows.Forms.Padding(0, 6, 0, 0)
-    $refreshBtn = New-NavButton (T 'btn_refresh_hist') 124 30
-    $openFileBtn = New-NavButton (T 'btn_open_log_file') 124 30
-    $openLogBtn = New-NavButton (T 'btn_open_log_dir') 124 30
-    $exportLogBtn = New-NavButton (T 'btn_export_log') 124 30
-    $logBtns.Controls.AddRange(@($refreshBtn, $openFileBtn, $openLogBtn, $exportLogBtn))
-    $logPanel.Controls.AddRange(@($logSplit, $logBtns, $progBar, $logHdr))
+    $logPanel.Controls.AddRange(@($logSplit, $progBar, $logHdr))
 
     $script:histEntries = @()
     $getSelectedLogDir = {
@@ -95,26 +72,30 @@
 
     $openSelectedLog = {
         $dir = & $getSelectedLogDir
-        $txt = ''
-        if ($dir) {
-            $txt = Read-SharedLogText @(
-                (Join-Path $dir 'status.log'),
-                (Join-Path $dir 'output.log'),
-                (Join-Path $dir 'error.log')
-            )
+        if (-not $dir -and $histBox.Items.Count -gt 0) {
+            $histBox.SelectedIndex = 0
+            $dir = & $getSelectedLogDir
         }
-        if ([string]::IsNullOrWhiteSpace($txt)) { $txt = $logBox.Text }
-        if ([string]::IsNullOrWhiteSpace($txt)) {
+        $targetFile = $null
+        if ($dir -and (Test-Path -LiteralPath $dir -PathType Container)) {
+            foreach ($fileName in @('status.log', 'output.log', 'error.log')) {
+                $candidate = Join-Path $dir $fileName
+                if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and
+                    ((Get-Item -LiteralPath $candidate).Length -gt 0)) {
+                    $targetFile = $candidate
+                    break
+                }
+            }
+        }
+        if (-not $targetFile) {
             [void][Windows.Forms.MessageBox]::Show((T 'log_no_content'), (T 'msg_info'))
             return
         }
-        $targetFile = if ($dir -and (Test-Path -LiteralPath $dir -PathType Container)) {
-            Join-Path $dir 'view_log.txt'
-        } else {
-            Join-Path $env:TEMP 'backup_view_log.txt'
+        try {
+            Start-Process -FilePath $targetFile
+        } catch {
+            [void][Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'err_log_io'))
         }
-        [IO.File]::WriteAllText($targetFile, $txt, (New-Object Text.UTF8Encoding($true)))
-        Start-Process notepad.exe -ArgumentList "`"$targetFile`""
     }.GetNewClosure()
 
     $histBox.Add_SelectedIndexChanged({
@@ -132,15 +113,13 @@
     }.GetNewClosure())
     $histBox.Add_DoubleClick($openSelectedLog)
 
-    $refreshBtn.Add_Click($refreshHistory)
-    $openFileBtn.Add_Click($openSelectedLog)
-    $openLogBtn.Add_Click({
+    $openLogDirAction = {
         $dir = & $getSelectedLogDir
         $target = if ($dir -and (Test-Path -LiteralPath $dir -PathType Container)) { $dir } else { $LogRoot }
         New-Item -ItemType Directory -Path $target -Force | Out-Null
         Start-Process explorer.exe -ArgumentList "`"$target`""
-    }.GetNewClosure())
-    $exportLogBtn.Add_Click({
+    }.GetNewClosure()
+    $exportLogAction = {
         if ([string]::IsNullOrWhiteSpace($logBox.Text)) {
             [void][Windows.Forms.MessageBox]::Show((T 'log_no_content'), (T 'msg_info'))
             return
@@ -153,24 +132,32 @@
             [void][Windows.Forms.MessageBox]::Show((T 'msg_log_saved' @($d.FileName)), (T 'msg_save_done'))
         }
         $d.Dispose()
-    }.GetNewClosure())
+    }.GetNewClosure()
+    $selectLogRootAction = {
+        $d = New-Object Windows.Forms.FolderBrowserDialog
+        $d.Description = T 'dlg_pick_log_root'
+        if (Test-Path -LiteralPath $LogRoot -PathType Container) { $d.SelectedPath = $LogRoot }
+        if ($d.ShowDialog() -eq 'OK' -and $OnSelectLogRoot) {
+            & $OnSelectLogRoot $d.SelectedPath
+        }
+        $d.Dispose()
+    }.GetNewClosure()
+
+    $setLogRoot = {
+        param([string]$NewRoot)
+        if ([string]::IsNullOrWhiteSpace($NewRoot)) { return }
+        $LogRoot = $NewRoot
+        Set-CardHeaderText $logHdr (T 'log_hdr_title') (T 'log_hdr_sub' @($LogRoot))
+        & $refreshHistory
+    }.GetNewClosure()
 
     $applyLanguage = {
         Set-CardHeaderText $sumHdr (T 'dash_sum_title') (T 'dash_sum_sub')
-        $goSrcBtn.Text = T 'btn_set_sources'
-        $goDrvBtn.Text = T 'btn_set_drive'
-        $exportAllBtn.Text = T 'btn_export_all'
-        $importAllBtn.Text = T 'btn_import_all'
-        $resetAllBtn.Text = T 'btn_reset_all'
         Set-CardHeaderText $thmHdr (T 'theme_hdr_title') (T 'theme_hdr_sub')
         $tLbl.Text = T 'theme_select_lbl'
         foreach ($tb in $themeButtons) { $tb.Btn.Text = Get-ThemeDisplayName $tb.Key }
         $fsBtn.Text = T 'btn_fullscreen'
         Set-CardHeaderText $logHdr (T 'log_hdr_title') (T 'log_hdr_sub' @($LogRoot))
-        $refreshBtn.Text = T 'btn_refresh_hist'
-        $openFileBtn.Text = T 'btn_open_log_file'
-        $openLogBtn.Text = T 'btn_open_log_dir'
-        $exportLogBtn.Text = T 'btn_export_log'
         & $refreshHistory
     }.GetNewClosure()
 
@@ -181,6 +168,14 @@
         ProgressBar       = $progBar
         GetSelectedLogDir = $getSelectedLogDir
         RefreshHistory    = $refreshHistory
+        SetLogRoot        = $setLogRoot
         ApplyLanguage     = $applyLanguage
+        LogActions        = @{
+            Refresh      = $refreshHistory
+            OpenFile     = $openSelectedLog
+            OpenDir      = $openLogDirAction
+            Export       = $exportLogAction
+            SelectRoot   = $selectLogRootAction
+        }
     }
 }

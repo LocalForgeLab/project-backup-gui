@@ -20,6 +20,7 @@
 !/preflight.ps1
 !/profile_store.ps1
 !/restore_views.ps1
+!/ribbon_icons.ps1
 !/run_scheduled.ps1
 !/schedule_view.ps1
 !/sleep_guard.ps1

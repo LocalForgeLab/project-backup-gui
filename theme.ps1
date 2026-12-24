@@ -5,15 +5,15 @@
 function Get-DarkThemes {
     return [ordered]@{
         '다크' = @{
-            Bg       = New-Color '#181A1F'
-            Panel    = New-Color '#21252B'
-            Btn      = New-Color '#2B3038'
-            Hover    = New-Color '#353B45'
-            Accent   = New-Color '#4F9CF9'
+            Bg       = New-Color '#14181D'
+            Panel    = New-Color '#1E242B'
+            Btn      = New-Color '#2B333D'
+            Hover    = New-Color '#353F4B'
+            Accent   = New-Color '#3B82F6'
             AccentFg = New-Color '#FFFFFF'
-            Fg       = New-Color '#E2E6ED'
-            Muted    = New-Color '#7D8590'
-            Border   = New-Color '#2D323B'
+            Fg       = New-Color '#FFFFFF'
+            Muted    = New-Color '#94A3B8'
+            Border   = New-Color '#2D3748'
         }
         '노드 오로라' = @{
             Bg       = New-Color '#1E242E'
@@ -74,26 +74,115 @@ function New-RoundPath([int]$W, [int]$H, [int]$R) {
     return $path
 }
 
+function New-TopRoundPath([int]$W, [int]$H, [int]$R) {
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    if ($W -le 2 -or $H -le 2) { return $path }
+    $d = [Math]::Min($R * 2, [Math]::Min($W, $H) - 1)
+    $path.AddArc(0, 0, $d, $d, 180, 90)
+    $path.AddArc($W - $d, 0, $d, $d, 270, 90)
+    $path.AddLine($W, $H, 0, $H)
+    $path.CloseFigure()
+    return $path
+}
+
 $script:roundHooked = [System.Collections.Generic.HashSet[int]]::new()
+$script:ribbonCardHooked = [System.Collections.Generic.HashSet[int]]::new()
+$script:ribbonAccent = [System.Drawing.Color]::FromArgb(59, 130, 246)
+$script:ribbonBorder = [System.Drawing.Color]::FromArgb(45, 55, 72)
+$script:activeTabBtn = $null
+$script:connForm = $null
+$script:connCard = $null
+$script:connPanel = $null
+
+function Set-RibbonConnector($Form, $Card, $Connector) {
+    $script:connForm = $Form
+    $script:connCard = $Card
+    $script:connPanel = $Connector
+    $Form.Add_Resize({ Update-RibbonConnector })
+    $Form.Add_Shown({ Update-RibbonConnector })
+}
+
+function Update-RibbonConnector {
+    if (-not $script:connPanel -or -not $script:connCard -or -not $script:activeTabBtn) { return }
+    if ($script:activeTabBtn.IsDisposed -or $script:connCard.IsDisposed) { return }
+    if (-not $script:connForm.IsHandleCreated) { return }
+    $tabTL = $script:connForm.PointToClient($script:activeTabBtn.PointToScreen([System.Drawing.Point]::Empty))
+    $cardTL = $script:connForm.PointToClient($script:connCard.PointToScreen([System.Drawing.Point]::Empty))
+    $x = $tabTL.X + 2
+    $y = $tabTL.Y + $script:activeTabBtn.Height - 2
+    $w = [Math]::Max(4, $script:activeTabBtn.Width - 4)
+    $h = [Math]::Max(4, ($cardTL.Y - $y) + 2)
+    $script:connPanel.SetBounds($x, $y, $w, $h)
+    $script:connPanel.BringToFront()
+}
+
+function Set-ActiveRibbonTab($TabBtn) {
+    $script:activeTabBtn = $TabBtn
+    Update-RibbonConnector
+}
+
+function Enable-RibbonCard($Card) {
+    $hash = $Card.GetHashCode()
+    if ($script:ribbonCardHooked.Contains($hash)) { return }
+    [void]$script:ribbonCardHooked.Add($hash)
+
+    $Card.Add_Resize({ param($s, $e) $s.Invalidate() })
+    $Card.Add_Paint({
+        param($s, $e)
+        $topPen = New-Object System.Drawing.Pen($script:ribbonAccent, 1)
+        $botPen = New-Object System.Drawing.Pen($script:ribbonBorder, 1)
+        try {
+            $e.Graphics.DrawLine($topPen, 0, 0, $s.Width - 1, 0)
+            $e.Graphics.DrawLine($botPen, 0, $s.Height - 1, $s.Width - 1, $s.Height - 1)
+            if ($script:activeTabBtn -and -not $script:activeTabBtn.IsDisposed) {
+                $pt = $s.PointToClient($script:activeTabBtn.PointToScreen([System.Drawing.Point]::Empty))
+                $x1 = [Math]::Max(0, $pt.X + 2)
+                $x2 = [Math]::Min($s.Width - 1, $pt.X + $script:activeTabBtn.Width - 2)
+                if ($x2 -gt $x1) {
+                    $eraseBrush = New-Object System.Drawing.SolidBrush($s.BackColor)
+                    try { $e.Graphics.FillRectangle($eraseBrush, $x1, 0, ($x2 - $x1), 2) } finally { $eraseBrush.Dispose() }
+                }
+            }
+        } finally { $topPen.Dispose(); $botPen.Dispose() }
+    })
+}
+
+function Update-ButtonRoundRegion($Btn) {
+    $p = if ($Btn.Tag -eq 'ribbon_tab_active') {
+        New-TopRoundPath $Btn.Width $Btn.Height 3
+    } else {
+        New-RoundPath $Btn.Width $Btn.Height 8
+    }
+    if ($Btn.Region) { $Btn.Region.Dispose() }
+    $Btn.Region = New-Object System.Drawing.Region($p)
+    $p.Dispose()
+}
 
 function Enable-RoundButton($Btn) {
     $hash = $Btn.GetHashCode()
     if ($script:roundHooked.Contains($hash)) { return }
     [void]$script:roundHooked.Add($hash)
 
-    $updateRegion = {
-        param($s, $e)
-        $p = New-RoundPath $s.Width $s.Height 8
-        if ($s.Region) { $s.Region.Dispose() }
-        $s.Region = New-Object System.Drawing.Region($p)
-        $p.Dispose()
-    }
-    $Btn.Add_Resize($updateRegion)
-    & $updateRegion $Btn $null
+    $Btn.Add_Resize({ param($s, $e) Update-ButtonRoundRegion $s })
+    Update-ButtonRoundRegion $Btn
 
     $Btn.Add_Paint({
         param($s, $e)
         $e.Graphics.SmoothingMode = 'AntiAlias'
+        if ($s.Tag -eq 'ribbon_tab_active') {
+            $e.Graphics.SmoothingMode = 'Default'
+            $r = $s.Width - 2
+            $b = $s.Height
+            $pen = New-Object System.Drawing.Pen($s.FlatAppearance.BorderColor, 1)
+            try {
+                $e.Graphics.DrawLine($pen, 1, $b, 1, 3)
+                $e.Graphics.DrawLine($pen, 1, 3, 3, 1)
+                $e.Graphics.DrawLine($pen, 3, 1, ($r - 2), 1)
+                $e.Graphics.DrawLine($pen, ($r - 2), 1, $r, 3)
+                $e.Graphics.DrawLine($pen, $r, 3, $r, $b)
+            } finally { $pen.Dispose() }
+            return
+        }
         $p = New-RoundPath $s.Width $s.Height 8
         $bw = if ($s.Tag -eq 'active') { 2 } else { 1 }
         $pen = New-Object System.Drawing.Pen($s.FlatAppearance.BorderColor, $bw)
@@ -106,7 +195,23 @@ function Apply-ControlTheme($Control, $Theme) {
         $Control.FlatStyle = 'Flat'
         $Control.FlatAppearance.BorderSize = 0
         $Control.FlatAppearance.MouseOverBackColor = $Theme.Hover
-        if ($Control.Tag -eq 'active') {
+        if ($Control.Tag -eq 'ribbon_tab_active') {
+            $Control.FlatAppearance.BorderColor = $Theme.Accent
+            $Control.BackColor = $Theme.Panel
+            $Control.ForeColor = $Theme.Fg
+        } elseif ($Control.Tag -eq 'ribbon_tab') {
+            $Control.FlatAppearance.BorderColor = $Theme.Bg
+            $Control.BackColor = $Theme.Bg
+            $Control.ForeColor = $Theme.Muted
+        } elseif ($Control.Tag -eq 'ribbon_action_active') {
+            $Control.FlatAppearance.BorderColor = $Theme.Btn
+            $Control.BackColor = $Theme.Btn
+            $Control.ForeColor = $Theme.Fg
+        } elseif ($Control.Tag -eq 'ribbon_action') {
+            $Control.FlatAppearance.BorderColor = $Theme.Panel
+            $Control.BackColor = $Theme.Panel
+            $Control.ForeColor = $Theme.Fg
+        } elseif ($Control.Tag -eq 'active') {
             $Control.FlatAppearance.BorderColor = $Theme.Accent
             $Control.BackColor = $Theme.Panel
             $Control.ForeColor = $Theme.Fg
@@ -119,7 +224,13 @@ function Apply-ControlTheme($Control, $Theme) {
             $Control.BackColor = $Theme.Btn
             $Control.ForeColor = $Theme.Fg
         }
+        if ($Control.AccessibleDescription) {
+            $oldImg = $Control.Image
+            $Control.Image = New-RibbonVectorIcon $Control.AccessibleDescription $Control.ForeColor 22
+            if ($oldImg) { $oldImg.Dispose() }
+        }
         Enable-RoundButton $Control
+        Update-ButtonRoundRegion $Control
         $Control.Invalidate()
     } elseif (
         $Control -is [Windows.Forms.TextBox] -or
@@ -131,6 +242,18 @@ function Apply-ControlTheme($Control, $Theme) {
     } elseif ($Control -is [Windows.Forms.Label]) {
         $Control.BackColor = [Drawing.Color]::Transparent
         $Control.ForeColor = if ($Control.Tag -eq 'muted') { $Theme.Muted } else { $Theme.Fg }
+    } elseif ($Control.Tag -eq 'ribbon_card') {
+        $script:ribbonAccent = $Theme.Accent
+        $script:ribbonBorder = $Theme.Border
+        $Control.BackColor = $Theme.Panel
+        $Control.ForeColor = $Theme.Fg
+        Enable-RibbonCard $Control
+        $Control.Invalidate()
+    } elseif ($Control.Tag -eq 'tab_connector') {
+        $Control.BackColor = $Theme.Panel
+        $Control.BringToFront()
+    } elseif ($Control.Tag -eq 'ribbon_sep') {
+        $Control.BackColor = $Theme.Muted
     } elseif ($Control.Tag -eq 'card') {
         $Control.BackColor = $Theme.Panel
         $Control.ForeColor = $Theme.Fg
@@ -141,5 +264,16 @@ function Apply-ControlTheme($Control, $Theme) {
 
     foreach ($child in $Control.Controls) {
         Apply-ControlTheme $child $Theme
+    }
+}
+
+function Apply-MenuTheme($Menu, $Theme) {
+    if ($null -eq $Menu -or $null -eq $Theme) { return }
+    $Menu.RenderMode = [System.Windows.Forms.ToolStripRenderMode]::System
+    $Menu.BackColor = $Theme.Panel
+    $Menu.ForeColor = $Theme.Fg
+    foreach ($item in $Menu.Items) {
+        $item.BackColor = $Theme.Panel
+        $item.ForeColor = $Theme.Fg
     }
 }

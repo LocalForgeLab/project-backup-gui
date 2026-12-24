@@ -5,6 +5,7 @@
         'nav_backup' = '백업'
         'nav_restore' = '복원'
         'nav_logs' = '로그'
+        'nav_theme' = '테마'
         'nav_help' = '도움말'
         'sub_summary' = '상태 요약'
         'sub_theme' = '테마 / 화면'
@@ -58,6 +59,8 @@
         'btn_open_log_file' = '로그 파일 열기'
         'btn_open_log_dir' = '로그 폴더 열기'
         'btn_export_log' = '로그 내보내기'
+        'btn_select_log_root' = '로그 저장 경로'
+        'dlg_pick_log_root' = '로그를 저장할 폴더 선택'
         'log_no_content' = '내보낼 로그 내용이 없습니다.'
         'msg_info' = '안내'
         'dlg_export_log' = '실행 로그 내보내기'
@@ -222,7 +225,7 @@
         'help_hdr_title' = '사용 안내 및 도움말'
         'help_hdr_sub' = '다중 폴더 백업, 증분 보관, 복원 및 예약 실행 안내'
         'btn_close' = '닫기'
-        'help_body' = "1. 빠른 시작 및 전체/증분 선택`r`n  - [백업 > 복사할 원본폴더]에서 백업할 폴더를 추가하고 상단 [전체 백업] / [증분 백업] 버튼으로 모드를 선택하세요(선택 항목에 ✓ 표시).`r`n  - [백업 > 저장 드라이브]에서 저장 위치를 추가하고 '▶ 백업 시작'을 누르세요.`r`n  - 백업 중에는 진행률(%)이 상단 막대와 하단 상태바에 표시되며, 필요 시 '■ 백업 중지'로 안전하게 중단할 수 있습니다.`r`n`r`n2. 제외 설정 & 증분 백업`r`n  - node_modules, .venv 등 제외 폴더와 파일 패턴(*.tmp 등)을 지정할 수 있습니다.`r`n  - 증분 백업은 1회 전체 백업(project\) 후 변경 파일만 '증분 N' 폴더에 저장(최대 5회 유지, 초과 시 자동 병합 후 정리)합니다.`r`n`r`n3. 로그 조회 & 열기`r`n  - 백업 진행 중에도 좌측 실행 이력을 클릭해 과거 로그를 바로 볼 수 있습니다.`r`n  - 이력을 더블클릭하거나 '로그 파일 열기'를 누르면 통합 로그가 메모장으로 열리며, '로그 폴더 열기'는 선택한 작업 폴더를 엽니다.`r`n`r`n4. 절전 방지 & 안전장치(위기대응)`r`n  - 백업 중 PC가 자동 절전 모드로 들어가지 않도록 보호하며 완료/중지 시 원래 전원 설정으로 복구합니다.`r`n  - 설정과 매니페스트는 .bak 백업과 함께 원자적 저장되며 손상 시 자동 복구됩니다.`r`n  - 다중 드라이브 중 일부가 실패해도 나머지 드라이브 백업은 계속 진행하고, 정전 등 비정상 중단 시 다음 실행 때 안내합니다.`r`n`r`n5. 복원·설치·예약·단축키`r`n  - [복원]에서 폴더 복원 및 winget 필수 프로그램 설치가 가능하며, [백업 > 예약시간]에서 무창 자동 백업을 등록할 수 있습니다.`r`n  - F11 키로 전체 화면을 켜고 끌 수 있습니다(Esc로 복귀).`r`n`r`n주의: 백업·복원 시 같은 이름의 파일은 덮어씁니다. .env 및 IDE 설정에는 민감 정보가 포함될 수 있으니 안전한 드라이브에 보관하세요."
+        'help_body' = "1. 모던 2단 연결형 리본 메뉴`r`n  - 상단 1행: [대시보드] · [백업] · [복원] · [로그] 탭과 우측 [테마 ▾] · [언어 ▾] · [F11] · [? 도움말]이 배치됩니다.`r`n  - 상단 2행(리본 바): 선택한 탭의 모든 하위 화면 전환, 편집/설정, 실행 버튼이 아이콘+텍스트 형태로 통합 배치됩니다.`r`n`r`n2. 빠른 시작 및 전체/증분 선택`r`n  - [백업] 탭에서 [복사할 원본폴더]를 고른 뒤 리본의 [폴더 추가]로 원본을 등록하고, [전체 백업] / [증분 백업]을 선택하세요.`r`n  - [저장 드라이브]에서 [드라이브 추가]로 대상을 지정한 뒤 리본 우측 [▶ 백업 시작]을 누르세요.`r`n  - 백업 중에는 진행률(%)이 상단 막대와 하단 상태바에 표시되며, 필요 시 [■ 백업 중지]로 안전하게 중단할 수 있습니다.`r`n`r`n3. 제외 설정 & 증분 백업`r`n  - [제외폴더]에서 node_modules, .venv 등 제외 폴더와 파일 패턴(*.tmp 등)을 지정하고, 리본에서 [설정 저장] / [불러오기]가 가능합니다.`r`n  - 증분 백업은 1회 전체 백업(project\) 후 변경 파일만 '증분 N' 폴더에 저장(최대 5회 유지, 초과 시 자동 병합 후 정리)합니다.`r`n`r`n4. 로그 조회·열기·저장 경로`r`n  - 기본 로그는 내 문서(ProjectBackUP\logs)에 저장되며, [로그] 리본의 [로그 저장 경로]로 원하는 폴더로 변경할 수 있습니다.`r`n  - [로그 파일 열기]를 누르면 선택한 이력(미선택 시 최신 이력)의 실제 로그 파일이 열리며, [로그 폴더 열기]는 작업 폴더를 엽니다.`r`n`r`n5. 절전 방지·복원·예약·단축키`r`n  - 백업 중 PC 절전 방지, 설정/매니페스트 .bak 원자적 저장 및 비정상 중단 복구 안내를 제공합니다.`r`n  - [복원] 탭 리본에서 폴더 복원([▶ 복원 시작])과 winget 필수 프로그램 설치([▶ 선택 항목 설치])를 실행할 수 있으며, [백업 > 예약시간]에서 무창 자동 백업을 등록합니다.`r`n  - F11 키로 전체 화면을 켜고 끌 수 있습니다(Esc로 복귀).`r`n`r`n주의: 백업·복원 시 같은 이름의 파일은 덮어씁니다. .env 및 IDE 설정에는 민감 정보가 포함될 수 있으니 안전한 드라이브에 보관하세요."
     }
     'en' = @{
         'app_title' = 'project-backup-gui'
@@ -230,6 +233,7 @@
         'nav_backup' = 'Backup'
         'nav_restore' = 'Restore'
         'nav_logs' = 'Logs'
+        'nav_theme' = 'Theme'
         'nav_help' = 'Help'
         'sub_summary' = 'Summary'
         'sub_theme' = 'Theme / Display'
@@ -283,6 +287,8 @@
         'btn_open_log_file' = 'Open Log File'
         'btn_open_log_dir' = 'Open Log Folder'
         'btn_export_log' = 'Export Log'
+        'btn_select_log_root' = 'Log Location'
+        'dlg_pick_log_root' = 'Select folder for log storage'
         'log_no_content' = 'There is no log content to export.'
         'msg_info' = 'Notice'
         'dlg_export_log' = 'Export Run Log'
@@ -447,7 +453,7 @@
         'help_hdr_title' = 'User Guide & Help'
         'help_hdr_sub' = 'Guide for multi-folder backup, incremental retention, restore, and scheduling'
         'btn_close' = 'Close'
-        'help_body' = "1. Quick Start & Full/Incremental Mode`r`n  - In [Backup > Source Folders], add folders and choose [Full] or [Incremental] at the top (marked with ✓).`r`n  - Add destinations in [Backup > Target Drives] and click '▶ Start Backup'.`r`n  - Real-time progress (%) is shown in the bar and status line; click '■ Stop Backup' to stop safely.`r`n`r`n2. Exclusions & Incremental Backup`r`n  - Exclude folders (node_modules, .venv) and file patterns (*.tmp).`r`n  - Incremental mode keeps up to 5 delta folders ('증분 N') after the base backup (auto-merged when pruned).`r`n`r`n3. Logs & Viewing`r`n  - Click any past item in the log list to inspect it even while a backup is running.`r`n  - Double-click an item or click 'Open Log File' to open the combined log in Notepad; 'Open Log Folder' opens the selected job folder.`r`n`r`n4. Sleep Prevention & Safety Guards`r`n  - Prevents system sleep during backup and restores power settings afterward.`r`n  - Settings and manifests use atomic writes with .bak auto-recovery, multi-target error isolation, and abnormal-stop detection.`r`n`r`n5. Restore, Tools, Schedule & Shortcuts`r`n  - Restore folders or install dev tools via winget in [Restore], and schedule silent backups in [Backup > Schedule].`r`n  - Press F11 to toggle full screen (Esc to exit)."
+        'help_body' = "1. Modern 2-Tier Connected Ribbon`r`n  - Row 1: Category tabs ([Dashboard], [Backup], [Restore], [Logs]) and global controls ([Theme ▾], [Language ▾], [F11], [? Help]).`r`n  - Row 2 (Ribbon): Sub-views, editing tools, and primary action buttons are unified as icon-over-text buttons.`r`n`r`n2. Quick Start & Full/Incremental Mode`r`n  - In [Backup > Source Folders], use the ribbon's [Add Folder] and choose [Full] or [Incremental] mode.`r`n  - Add targets in [Target Drives] via [Add Drive], then click [▶ Start Backup] on the ribbon.`r`n  - Real-time progress (%) is shown in the bar and status line; click [■ Stop Backup] to stop safely.`r`n`r`n3. Exclusions & Incremental Backup`r`n  - Exclude folders (node_modules, .venv) and file patterns (*.tmp); save/load presets from the ribbon.`r`n  - Incremental mode keeps up to 5 delta folders ('증분 N') after the base backup (auto-merged when pruned).`r`n`r`n4. Logs, Opening & Storage Location`r`n  - Logs are saved under Documents\ProjectBackUP\logs by default and can be changed with [Log Location] on the [Logs] ribbon.`r`n  - Click [Open Log File] to open the selected (or latest) job's log file directly; [Open Log Folder] opens its folder.`r`n`r`n5. Sleep Guard, Restore, Schedule & Shortcuts`r`n  - Prevents sleep during backup, uses atomic writes with .bak recovery, and detects abnormal stops.`r`n  - Restore folders or install dev tools via winget from the [Restore] ribbon, and schedule silent backups in [Backup > Schedule]. Press F11 for full screen (Esc to exit)."
     }
     'ja' = @{
         'app_title' = 'project-backup-gui'

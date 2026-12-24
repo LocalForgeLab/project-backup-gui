@@ -1,39 +1,17 @@
 ﻿function New-BackupViews($Form, [scriptblock]$OnStartJob, [scriptblock]$OnStateChanged, [scriptblock]$OnThemeControl = $null) {
     # 1) 복사할 원본폴더
     $srcPanel = New-Object Windows.Forms.Panel; $srcPanel.Dock = 'Fill'; $srcPanel.Tag = 'card'
-    $srcTop = New-Object Windows.Forms.Panel; $srcTop.Dock = 'Top'; $srcTop.Height = 48; $srcTop.Tag = 'card'
     $srcHdr = New-CardHeader (T 'src_hdr_title') (T 'src_hdr_sub')
-    $srcHdr.Dock = 'Fill'
-    $modeBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $modeBtns.Dock = 'Right'; $modeBtns.Width = 204; $modeBtns.Tag = 'card'
-    $modeBtns.Padding = New-Object Windows.Forms.Padding(0, 0, 8, 0)
-    $fullModeBtn = New-NavButton (T 'btn_mode_full') 94 30
-    $incModeBtn = New-NavButton (T 'btn_mode_inc') 94 30
-    $modeBtns.Controls.AddRange(@($fullModeBtn, $incModeBtn))
-    $srcBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $srcBtns.Dock = 'Right'; $srcBtns.Width = 222; $srcBtns.Tag = 'card'
-    $srcAddBtn = New-NavButton (T 'btn_add_folder') 104 30
-    $srcDelBtn = New-NavButton (T 'btn_del_sel') 104 30
-    $srcBtns.Controls.AddRange(@($srcAddBtn, $srcDelBtn))
-    $srcTop.Controls.AddRange(@($srcHdr, $modeBtns, $srcBtns))
 
     $sourceList = New-Object Windows.Forms.ListBox
     $sourceList.Dock = 'Fill'; $sourceList.IntegralHeight = $false
     $sourceList.HorizontalScrollbar = $true; $sourceList.SelectionMode = 'MultiExtended'
     $sourceList.Font = New-Object Drawing.Font('Malgun Gothic', 10)
-    $srcPanel.Controls.AddRange(@($sourceList, $srcTop))
+    $srcPanel.Controls.AddRange(@($sourceList, $srcHdr))
 
     # 2) 제외폴더
     $excPanel = New-Object Windows.Forms.Panel; $excPanel.Dock = 'Fill'; $excPanel.Tag = 'card'
-    $excTop = New-Object Windows.Forms.Panel; $excTop.Dock = 'Top'; $excTop.Height = 48; $excTop.Tag = 'card'
     $excHdr = New-CardHeader (T 'exc_hdr_title') (T 'exc_hdr_sub')
-    $excHdr.Dock = 'Fill'
-    $excTopBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $excTopBtns.Dock = 'Right'; $excTopBtns.Width = 225; $excTopBtns.Tag = 'card'
-    $saveProfBtn = New-NavButton (T 'btn_save_cfg') 104 30
-    $loadProfBtn = New-NavButton (T 'btn_load_cfg') 104 30
-    $excTopBtns.Controls.AddRange(@($saveProfBtn, $loadProfBtn))
-    $excTop.Controls.AddRange(@($excHdr, $excTopBtns))
     $excSplit = New-Object Windows.Forms.TableLayoutPanel
     $excSplit.Dock = 'Fill'; $excSplit.ColumnCount = 2; $excSplit.Tag = 'card'
     [void]$excSplit.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 50)))
@@ -71,19 +49,11 @@
     $fileBtns.Controls.AddRange(@($patternBox, $patternBtn, $excFileAdd, $excFileDel))
     $right.Controls.AddRange(@($excludeFilesList, $fileLbl, $fileBtns))
     $excSplit.Controls.Add($left, 0, 0); $excSplit.Controls.Add($right, 1, 0)
-    $excPanel.Controls.AddRange(@($excSplit, $excTop))
+    $excPanel.Controls.AddRange(@($excSplit, $excHdr))
 
     # 3) 저장 드라이브 (다수 지정 가능)
     $drvPanel = New-Object Windows.Forms.Panel; $drvPanel.Dock = 'Fill'; $drvPanel.Tag = 'card'
-    $drvTop = New-Object Windows.Forms.Panel; $drvTop.Dock = 'Top'; $drvTop.Height = 48; $drvTop.Tag = 'card'
     $drvHdr = New-CardHeader (T 'drv_hdr_title') (T 'drv_hdr_sub')
-    $drvHdr.Dock = 'Fill'
-    $drvTopBtns = New-Object Windows.Forms.FlowLayoutPanel
-    $drvTopBtns.Dock = 'Right'; $drvTopBtns.Width = 230; $drvTopBtns.Tag = 'card'
-    $destAddBtn = New-NavButton (T 'btn_add_drive') 110 30
-    $destDelBtn = New-NavButton (T 'btn_del_sel') 102 30
-    $drvTopBtns.Controls.AddRange(@($destAddBtn, $destDelBtn))
-    $drvTop.Controls.AddRange(@($drvHdr, $drvTopBtns))
 
     $destList = New-Object Windows.Forms.ListBox
     $destList.Dock = 'Fill'; $destList.IntegralHeight = $false
@@ -101,18 +71,18 @@
     $skipExcludesCheck.Text = T 'chk_skip_exc'; $skipExcludesCheck.Checked = $false
     $skipExcludesCheck.SetBounds(0, 52, 520, 22)
     $drvBottom.Controls.AddRange(@($incCheck, $ideCheck, $skipExcludesCheck))
-    $drvPanel.Controls.AddRange(@($destList, $drvBottom, $drvTop))
+    $drvPanel.Controls.AddRange(@($destList, $drvBottom, $drvHdr))
 
     # 이벤트 연결
-    $srcAddBtn.Add_Click({
+    $addSourceAction = {
         $d = New-Object Windows.Forms.FolderBrowserDialog; $d.Description = T 'dlg_pick_src'
         if ($sourceList.Items.Count -gt 0 -and (Test-Path -LiteralPath ([string]$sourceList.Items[0]) -PathType Container)) {
             $d.SelectedPath = [string]$sourceList.Items[0]
         }
         if ($d.ShowDialog($Form) -eq 'OK') { Add-UniqueListItems $sourceList @($d.SelectedPath); & $OnStateChanged }
         $d.Dispose()
-    }.GetNewClosure())
-    $srcDelBtn.Add_Click({ Remove-ListSelection $sourceList; & $OnStateChanged }.GetNewClosure())
+    }.GetNewClosure()
+    $delSourceAction = { Remove-ListSelection $sourceList; & $OnStateChanged }.GetNewClosure()
 
     $excFolderAdd.Add_Click({
         $d = New-Object Windows.Forms.FolderBrowserDialog; $d.Description = T 'dlg_pick_exc_dir'
@@ -149,12 +119,12 @@
     }.GetNewClosure())
     $excFileDel.Add_Click({ Remove-ListSelection $excludeFilesList; & $OnStateChanged }.GetNewClosure())
 
-    $destAddBtn.Add_Click({
+    $addDestAction = {
         $d = New-Object Windows.Forms.FolderBrowserDialog; $d.Description = T 'dlg_pick_dest'
         if ($d.ShowDialog($Form) -eq 'OK') { Add-UniqueListItems $destList @($d.SelectedPath); & $OnStateChanged }
         $d.Dispose()
-    }.GetNewClosure())
-    $destDelBtn.Add_Click({ Remove-ListSelection $destList; & $OnStateChanged }.GetNewClosure())
+    }.GetNewClosure()
+    $delDestAction = { Remove-ListSelection $destList; & $OnStateChanged }.GetNewClosure()
 
     $doStart = {
         $sources = @($sourceList.Items | ForEach-Object { [string]$_ })
@@ -224,7 +194,7 @@
         & $OnStateChanged
     }.GetNewClosure()
 
-    $saveProfBtn.Add_Click({
+    $saveCfgAction = {
         $d = New-Object Windows.Forms.SaveFileDialog
         $d.Title = T 'dlg_save_preset'; $d.Filter = T 'filter_json'
         $d.FileName = 'exclude_preset.json'
@@ -233,9 +203,9 @@
             [void][Windows.Forms.MessageBox]::Show((T 'msg_cfg_saved' @($d.FileName)), (T 'msg_save_done'))
         }
         $d.Dispose()
-    }.GetNewClosure())
+    }.GetNewClosure()
 
-    $loadProfBtn.Add_Click({
+    $loadCfgAction = {
         $d = New-Object Windows.Forms.OpenFileDialog
         $d.Title = T 'dlg_load_preset'; $d.Filter = T 'filter_json'
         if ($d.ShowDialog($Form) -eq 'OK') {
@@ -247,26 +217,19 @@
             }
         }
         $d.Dispose()
-    }.GetNewClosure())
+    }.GetNewClosure()
 
-    $fullModeBtn.Add_Click({ $incCheck.Checked = $false }.GetNewClosure())
-    $incModeBtn.Add_Click({ $incCheck.Checked = $true }.GetNewClosure())
+    $setFullModeAction = { $incCheck.Checked = $false }.GetNewClosure()
+    $setIncModeAction = { $incCheck.Checked = $true }.GetNewClosure()
     $ideCheck.Add_CheckedChanged({ & $OnStateChanged }.GetNewClosure())
     $incCheck.Add_CheckedChanged({
-        Update-BackupModeButtons $fullModeBtn $incModeBtn $incCheck.Checked $OnThemeControl $modeBtns
         & $OnStateChanged
     }.GetNewClosure())
     $skipExcludesCheck.Add_CheckedChanged({ & $OnStateChanged }.GetNewClosure())
-    Update-BackupModeButtons $fullModeBtn $incModeBtn $incCheck.Checked
 
     $applyLanguage = {
         Set-CardHeaderText $srcHdr (T 'src_hdr_title') (T 'src_hdr_sub')
-        Update-BackupModeButtons $fullModeBtn $incModeBtn $incCheck.Checked $OnThemeControl $modeBtns
-        $srcAddBtn.Text = T 'btn_add_folder'
-        $srcDelBtn.Text = T 'btn_del_sel'
         Set-CardHeaderText $excHdr (T 'exc_hdr_title') (T 'exc_hdr_sub')
-        $saveProfBtn.Text = T 'btn_save_cfg'
-        $loadProfBtn.Text = T 'btn_load_cfg'
         $fLbl.Text = T 'lbl_exc_dirs'
         $excFolderAdd.Text = T 'btn_add_folder'
         $excFolderDel.Text = T 'btn_del_sel'
@@ -276,8 +239,6 @@
         $excFileAdd.Text = T 'btn_add_file'
         $excFileDel.Text = T 'btn_del'
         Set-CardHeaderText $drvHdr (T 'drv_hdr_title') (T 'drv_hdr_sub')
-        $destAddBtn.Text = T 'btn_add_drive'
-        $destDelBtn.Text = T 'btn_del_sel'
         $incCheck.Text = T 'chk_inc'
         $ideCheck.Text = T 'chk_ide'
         $skipExcludesCheck.Text = T 'chk_skip_exc'
@@ -289,6 +250,17 @@
         ExportState   = $exportState
         ApplyState    = $applyState
         ApplyLanguage = $applyLanguage
+        IsIncremental = { return $incCheck.Checked }.GetNewClosure()
+        Actions       = @{
+            AddSource = $addSourceAction
+            DelSource = $delSourceAction
+            SetFull   = $setFullModeAction
+            SetInc    = $setIncModeAction
+            SaveCfg   = $saveCfgAction
+            LoadCfg   = $loadCfgAction
+            AddDest   = $addDestAction
+            DelDest   = $delDestAction
+        }
         GetSummary = {
             @{
                 SourceCount      = $sourceList.Items.Count

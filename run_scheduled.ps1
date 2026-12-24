@@ -7,8 +7,9 @@
 
 $dataRoot = if ($env:PROJECT_BACKUP_DATA_DIR) { $env:PROJECT_BACKUP_DATA_DIR } else { $PSScriptRoot }
 $profilePath = Join-Path $dataRoot 'backup_profile.json'
-$logRoot = Join-Path $dataRoot 'logs'
 $prof = Load-BackupProfile $profilePath
+$configuredLogRoot = if ($null -ne $prof -and $prof.PSObject.Properties['logRoot']) { [string]$prof.logRoot } else { $null }
+$logRoot = Resolve-LogRoot $configuredLogRoot (Join-Path $dataRoot 'logs')
 if ($null -ne $prof -and $null -ne $prof.PSObject.Properties['language'] -and $prof.language) {
     Set-UiLanguage ([string]$prof.language)
 }
