@@ -157,10 +157,10 @@ function Initialize-NavShell($Form) {
     [void]$bottomBar.Controls.Add($hintLbl, 1, 0)
 
     $mainButtons = [ordered]@{
-        dashboard = New-NavButton (T 'nav_dashboard') 108 33
-        backup    = New-NavButton (T 'nav_backup') 96 33
-        restore   = New-NavButton (T 'nav_restore') 96 33
-        logs      = New-NavButton (T 'nav_logs') 92 33
+        dashboard = New-NavButton (T 'nav_dashboard') 124 33
+        backup    = New-NavButton (T 'nav_backup') 108 33
+        restore   = New-NavButton (T 'nav_restore') 134 33
+        logs      = New-NavButton (T 'nav_logs') 96 33
     }
     foreach ($btn in $mainButtons.Values) {
         $btn.Font = New-Object Drawing.Font('Malgun Gothic', 9.5, [Drawing.FontStyle]::Bold)
