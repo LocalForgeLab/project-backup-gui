@@ -191,15 +191,28 @@ function Enable-RoundButton($Btn) {
         $e.Graphics.SmoothingMode = 'AntiAlias'
         if ($s.Tag -eq 'ribbon_tab_active') {
             $e.Graphics.SmoothingMode = 'Default'
+            $e.Graphics.Clear($s.BackColor)
             $r = $s.Width - 2
             $b = $s.Height
             $pen = New-Object System.Drawing.Pen($s.FlatAppearance.BorderColor, 1)
+            $format = [Windows.Forms.TextFormatFlags]::HorizontalCenter -bor
+                [Windows.Forms.TextFormatFlags]::VerticalCenter -bor
+                [Windows.Forms.TextFormatFlags]::SingleLine -bor
+                [Windows.Forms.TextFormatFlags]::EndEllipsis
             try {
                 $e.Graphics.DrawLine($pen, 1, $b, 1, 3)
                 $e.Graphics.DrawLine($pen, 1, 3, 3, 1)
                 $e.Graphics.DrawLine($pen, 3, 1, ($r - 2), 1)
                 $e.Graphics.DrawLine($pen, ($r - 2), 1, $r, 3)
                 $e.Graphics.DrawLine($pen, $r, 3, $r, $b)
+                [Windows.Forms.TextRenderer]::DrawText(
+                    $e.Graphics,
+                    $s.Text,
+                    $s.Font,
+                    $s.ClientRectangle,
+                    $s.ForeColor,
+                    $format
+                )
             } finally { $pen.Dispose() }
             return
         }
