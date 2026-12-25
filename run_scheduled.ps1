@@ -5,11 +5,10 @@
 . (Join-Path $PSScriptRoot 'atomic_io.ps1')
 . (Join-Path $PSScriptRoot 'profile_store.ps1')
 
-$dataRoot = if ($env:PROJECT_BACKUP_DATA_DIR) { $env:PROJECT_BACKUP_DATA_DIR } else { $PSScriptRoot }
-$profilePath = Join-Path $dataRoot 'backup_profile.json'
+$profilePath = Join-Path $PSScriptRoot 'backup_profile.json'
 $prof = Load-BackupProfile $profilePath
 $configuredLogRoot = if ($null -ne $prof -and $prof.PSObject.Properties['logRoot']) { [string]$prof.logRoot } else { $null }
-$logRoot = Resolve-LogRoot $configuredLogRoot (Join-Path $dataRoot 'logs')
+$logRoot = Resolve-LogRoot $configuredLogRoot (Join-Path $PSScriptRoot 'logs')
 if ($null -ne $prof -and $null -ne $prof.PSObject.Properties['language'] -and $prof.language) {
     Set-UiLanguage ([string]$prof.language)
 }
@@ -17,6 +16,12 @@ $jobDir = New-JobLogDirectory $logRoot 'scheduled_backup'
 
 try {
     if ($null -eq $prof) { throw (T 'sched_no_profile') }
+    $scheduledIncremental = [bool]$prof.incremental
+    if ($null -ne $prof.PSObject.Properties['schedule'] -and
+        $null -ne $prof.schedule -and
+        $null -ne $prof.schedule.PSObject.Properties['incremental']) {
+        $scheduledIncremental = [bool]$prof.schedule.incremental
+    }
     $cfg = @{
         action          = 'backup'
         sources         = @($prof.sources)
@@ -24,7 +29,7 @@ try {
         excludes        = @($prof.excludes)
         excludeFiles    = @($prof.excludeFiles)
         includeSettings = [bool]$prof.includeSettings
-        incremental     = [bool]$prof.incremental
+        incremental     = $scheduledIncremental
         skipExcludes    = [bool]$prof.skipExcludes
         language        = (Get-UiLanguage)
     }

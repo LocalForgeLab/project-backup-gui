@@ -1,4 +1,4 @@
-# project-backup-gui v0.4.0
+# project-backup-gui v0.5.0
 
 [한국어 문서 (Korean)](./README.ko.md)
 
@@ -30,9 +30,10 @@ Settings (`backup_profile.json`) are saved next to the executable, and logs defa
 - **Full / Incremental Toggle & Live Progress**: Switch between Full and Incremental backup directly in the source header, track real-time `%` progress, and stop safely with `■ Stop Backup`.
 - **Sleep Prevention & Crisis Recovery**: Blocks system sleep during backup, uses atomic JSON writes with `.bak` auto-recovery, isolates multi-drive errors, and detects abnormal stops (`running.lock`).
 - **Restore & Essential Tools**: Copy any backup folder back to a target path, or batch-install 12 common developer tools via `winget`.
-- **Scheduled Backup**: Register or remove silent daily/weekly backups in Windows Task Scheduler.
-- **2-Tier Ribbon UI & Hover Help**: Compact top tab bar + contextual ribbon toolbar with a 1-line bottom hover help bar and warning highlights.
-- **15 Languages & 5 Themes**: Instant UI, dialog, log, and help switching across 15 languages (Korean, English, Japanese, Simplified/Traditional Chinese, Spanish, French, German, Russian, Arabic, Hindi, Portuguese, Indonesian, Vietnamese, Italian), 5 themes (Dark, Nord Aurora, Warm Charcoal, Sepia, Light), and `F11` full-screen mode.
+- **Scheduled Backup**: Register or remove silent daily/weekly backups in Windows Task Scheduler with independent **Full / Incremental** mode selection, and abort registration safely if profile saving fails.
+- **2-Tier Connected Ribbon UI & OwnerDraw Buttons**: Top-level tabs (`Dashboard`, `Backup`, `Schedule`, `Restore`, `Logs`, `Theme`, `Language`, `Help`) with `F11` on the far right, smooth OwnerDraw rounded buttons, pre-backup confirmation summary dialog, and a 1-line bottom hover help bar.
+- **21 Languages & 5 Themes**: Instant UI, dialog, log, and help switching across 21 standard languages (`ko`, `en`, `ja`, `zh-CN`, `zh-TW`, `es`, `fr`, `de`, `ru`, `ar`, `hi`, `pt`, `id`, `vi`, `it`, `th`, `tr`, `nl`, `pl`, `uk`, `sv`) and 5 themes (Dark, Nord Aurora, Warm Charcoal, Sepia, Light) via large clickable tiles, plus `F11` full-screen mode.
+- **Reliable Completion Tracking**: Automatically selects and previews the latest log entry and records an atomic `result.json` completion marker for accurate success/failure status.
 
 ## Important Notes & Limitations
 

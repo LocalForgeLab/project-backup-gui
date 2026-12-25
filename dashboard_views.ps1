@@ -1,5 +1,5 @@
 ﻿function New-DashboardAndLogViews([string]$LogRoot, [string[]]$ThemeNames,
-    [scriptblock]$OnNavigate, [scriptblock]$OnSelectTheme, [scriptblock]$OnFullScreen,
+    [scriptblock]$OnNavigate, [scriptblock]$OnSelectTheme, [scriptblock]$OnSelectLanguage,
     [scriptblock]$OnExportAll, [scriptblock]$OnImportAll, [scriptblock]$OnResetAll,
     [scriptblock]$OnSelectLogRoot = $null) {
 
@@ -10,7 +10,12 @@
     $sumBox.Dock = 'Fill'; $sumBox.Multiline = $true; $sumBox.ReadOnly = $true
     $sumBox.ScrollBars = 'Vertical'
     $sumBox.Font = New-Object Drawing.Font('Malgun Gothic', 10)
-    $sumPanel.Controls.AddRange(@($sumBox, $sumHdr))
+    $sleepBadge = New-Object Windows.Forms.Label
+    $sleepBadge.Dock = 'Bottom'; $sleepBadge.Height = 34; $sleepBadge.Tag = 'card'
+    $sleepBadge.AutoSize = $false; $sleepBadge.TextAlign = 'MiddleLeft'
+    $sleepBadge.Padding = New-Object Windows.Forms.Padding(8, 4, 8, 4)
+    $sleepBadge.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
+    $sumPanel.Controls.AddRange(@($sumBox, $sleepBadge, $sumHdr))
 
     # 2) 대시보드 - 테마 / 화면
     $thmPanel = New-Object Windows.Forms.Panel; $thmPanel.Dock = 'Fill'; $thmPanel.Tag = 'card'
@@ -25,17 +30,44 @@
     $themeButtons = @()
     foreach ($tName in $ThemeNames) {
         $captured = $tName
-        $b = New-NavButton (Get-ThemeDisplayName $captured) 120 34
-        $b.Add_Click({ & $OnSelectTheme $captured }.GetNewClosure())
+        $b = New-NavButton (Get-ThemeDisplayName $captured) 166 58
+        $b.Font = New-Object Drawing.Font('Malgun Gothic', 10, [Drawing.FontStyle]::Bold)
+        $b.Margin = New-Object Windows.Forms.Padding(8)
+        $b.Tag = if ($captured -eq $script:currentTheme) { 'active' } else { 'normal' }
+        $b.Add_Click({
+            foreach ($entry in $themeButtons) {
+                $entry.Btn.Tag = if ($entry.Key -eq $captured) { 'active' } else { 'normal' }
+            }
+            & $OnSelectTheme $captured
+        }.GetNewClosure())
         [void]$tRow.Controls.Add($b)
         $themeButtons += @{ Key = $captured; Btn = $b }
     }
-    $fsBtn = New-NavButton (T 'btn_fullscreen') 210 36
-    $fsBtn.Add_Click({ & $OnFullScreen }.GetNewClosure())
-    $thmBody.Controls.AddRange(@($tLbl, $tRow, $fsBtn))
+    $thmBody.Controls.AddRange(@($tLbl, $tRow))
     $thmPanel.Controls.AddRange(@($thmBody, $thmHdr))
 
-    # 3) 로그 - 진행 상황 & 최근 실행 이력
+    # 3) 언어 선택
+    $langPanel = New-Object Windows.Forms.Panel; $langPanel.Dock = 'Fill'; $langPanel.Tag = 'card'
+    $langHdr = New-CardHeader (T 'nav_language') (T 'hint_lang')
+    $langTiles = New-Object Windows.Forms.FlowLayoutPanel
+    $langTiles.Dock = 'Fill'; $langTiles.WrapContents = $true; $langTiles.AutoScroll = $true
+    $langTiles.Padding = New-Object Windows.Forms.Padding(8, 16, 8, 8)
+    $langTiles.Margin = New-Object Windows.Forms.Padding(0)
+    $langTiles.Tag = 'card'
+    $languageButtons = @()
+    foreach ($langItem in (Get-SupportedLanguages)) {
+        $code = $langItem.Code
+        $tile = New-NavButton $langItem.Name 166 58
+        $tile.Font = New-Object Drawing.Font('Malgun Gothic', 10, [Drawing.FontStyle]::Bold)
+        $tile.Margin = New-Object Windows.Forms.Padding(8)
+        $tile.Tag = if ($code -eq (Get-UiLanguage)) { 'active' } else { 'normal' }
+        $tile.Add_Click({ & $OnSelectLanguage $code }.GetNewClosure())
+        [void]$langTiles.Controls.Add($tile)
+        $languageButtons += @{ Code = $code; Btn = $tile }
+    }
+    $langPanel.Controls.AddRange(@($langTiles, $langHdr))
+
+    # 4) 로그 - 진행 상황 & 최근 실행 이력
     $logPanel = New-Object Windows.Forms.Panel; $logPanel.Dock = 'Fill'; $logPanel.Tag = 'card'
     $logHdr = New-CardHeader (T 'log_hdr_title') (T 'log_hdr_sub' @($LogRoot))
     $progBar = New-Object Windows.Forms.ProgressBar
@@ -68,6 +100,11 @@
         $script:histEntries = @(Get-RecentJobLogs $LogRoot 12)
         $histBox.Items.Clear()
         foreach ($e in $script:histEntries) { [void]$histBox.Items.Add($e.Label) }
+        if ($histBox.Items.Count -gt 0) {
+            $histBox.SelectedIndex = 0
+        } else {
+            $logBox.Clear()
+        }
     }.GetNewClosure()
 
     $openSelectedLog = {
@@ -78,7 +115,7 @@
         }
         $targetFile = $null
         if ($dir -and (Test-Path -LiteralPath $dir -PathType Container)) {
-            foreach ($fileName in @('status.log', 'output.log', 'error.log')) {
+            foreach ($fileName in @('output.log', 'status.log', 'error.log')) {
                 $candidate = Join-Path $dir $fileName
                 if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and
                     ((Get-Item -LiteralPath $candidate).Length -gt 0)) {
@@ -121,6 +158,20 @@
     }.GetNewClosure()
     $exportLogAction = {
         if ([string]::IsNullOrWhiteSpace($logBox.Text)) {
+            $dir = & $getSelectedLogDir
+            if (-not $dir -and $histBox.Items.Count -gt 0) {
+                $histBox.SelectedIndex = 0
+                $dir = & $getSelectedLogDir
+            }
+            if ($dir) {
+                $logBox.Text = Read-SharedLogText @(
+                    (Join-Path $dir 'status.log'),
+                    (Join-Path $dir 'output.log'),
+                    (Join-Path $dir 'error.log')
+                )
+            }
+        }
+        if ([string]::IsNullOrWhiteSpace($logBox.Text)) {
             [void][Windows.Forms.MessageBox]::Show((T 'log_no_content'), (T 'msg_info'))
             return
         }
@@ -154,22 +205,39 @@
     $applyLanguage = {
         Set-CardHeaderText $sumHdr (T 'dash_sum_title') (T 'dash_sum_sub')
         Set-CardHeaderText $thmHdr (T 'theme_hdr_title') (T 'theme_hdr_sub')
+        Set-CardHeaderText $langHdr (T 'nav_language') (T 'hint_lang')
+        foreach ($lb in $languageButtons) {
+            $lb.Btn.Tag = if ($lb.Code -eq (Get-UiLanguage)) { 'active' } else { 'normal' }
+        }
         $tLbl.Text = T 'theme_select_lbl'
-        foreach ($tb in $themeButtons) { $tb.Btn.Text = Get-ThemeDisplayName $tb.Key }
-        $fsBtn.Text = T 'btn_fullscreen'
+        foreach ($tb in $themeButtons) {
+            $tb.Btn.Text = Get-ThemeDisplayName $tb.Key
+            $tb.Btn.Tag = if ($tb.Key -eq $script:currentTheme) { 'active' } else { 'normal' }
+        }
         Set-CardHeaderText $logHdr (T 'log_hdr_title') (T 'log_hdr_sub' @($LogRoot))
         & $refreshHistory
     }.GetNewClosure()
 
+    $refreshThemeSelection = {
+        param([string]$SelectedTheme, $Theme)
+        foreach ($entry in $themeButtons) {
+            $entry.Btn.Tag = if ($entry.Key -eq $SelectedTheme) { 'active' } else { 'normal' }
+            if ($Theme) { Apply-ControlTheme $entry.Btn $Theme }
+            else { $entry.Btn.Invalidate() }
+        }
+    }.GetNewClosure()
+
     return @{
-        Views             = @{ summary = $sumPanel; theme = $thmPanel; logs = $logPanel }
+        Views             = @{ summary = $sumPanel; theme = $thmPanel; language = $langPanel; logs = $logPanel }
         SummaryBox        = $sumBox
+        SleepStatusLabel  = $sleepBadge
         LogBox            = $logBox
         ProgressBar       = $progBar
         GetSelectedLogDir = $getSelectedLogDir
         RefreshHistory    = $refreshHistory
         SetLogRoot        = $setLogRoot
         ApplyLanguage     = $applyLanguage
+        RefreshThemeSelection = $refreshThemeSelection
         LogActions        = @{
             Refresh      = $refreshHistory
             OpenFile     = $openSelectedLog

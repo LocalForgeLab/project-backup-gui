@@ -39,6 +39,16 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
     $timePicker.CustomFormat = 'HH:mm'; $timePicker.Format = 'Custom'
     $timePicker.SetBounds(290, 36, 110, 26)
 
+    $fullMode = New-Object Windows.Forms.RadioButton
+    $fullMode.Text = T 'btn_mode_full'
+    $fullMode.SetBounds(420, 34, 110, 24)
+    $incrementalMode = New-Object Windows.Forms.RadioButton
+    $incrementalMode.Text = T 'btn_mode_inc'
+    $incrementalMode.SetBounds(530, 34, 120, 24)
+    $initialConfig = & $GetCurrentConfig
+    $incrementalMode.Checked = ($null -ne $initialConfig -and [bool]$initialConfig.incremental)
+    $fullMode.Checked = -not $incrementalMode.Checked
+
     $statusBox = New-Object Windows.Forms.TextBox
     $statusBox.Multiline = $true; $statusBox.ReadOnly = $true; $statusBox.ScrollBars = 'Vertical'
     $statusBox.SetBounds(0, 78, 620, 160); $statusBox.Anchor = 'Top, Bottom, Left, Right'
@@ -46,6 +56,7 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
 
     $body.Controls.AddRange(@(
         $lblFreq, $freqBox, $lblDay, $dayBox, $lblTime, $timePicker,
+        $fullMode, $incrementalMode,
         $statusBox
     ))
     $panel.Controls.AddRange(@($body, $hdr))
@@ -60,7 +71,13 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
             [void][Windows.Forms.MessageBox]::Show((T 'msg_sched_need_paths'), (T 'title_need_cfg'))
             return
         }
-        & $OnSaveProfile
+        $saveOk = & $OnSaveProfile
+        if ($saveOk -eq $false) {
+            $errMsg = T 'msg_sched_save_fail'
+            if ($script:lastSaveError) { $errMsg += "`r`n$script:lastSaveError" }
+            [void][Windows.Forms.MessageBox]::Show($errMsg, (T 'title_sched_fail'))
+            return
+        }
         $taskCmd = if ($env:PROJECT_BACKUP_EXE) {
             "`"$($env:PROJECT_BACKUP_EXE)`" --scheduled"
         } else {
@@ -101,6 +118,7 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
             frequency  = if ($freqBox.SelectedIndex -eq 1) { '매주' } else { '매일' }
             day        = [string]$dayBox.SelectedItem
             time       = $timePicker.Value.ToString('HH:mm')
+            incremental = $incrementalMode.Checked
             registered = (Get-TaskStatusText $taskName)
         }
     }.GetNewClosure()
@@ -122,6 +140,10 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
                 $timePicker.Value = [datetime]::Today.Add($dt.TimeOfDay)
             } catch {}
         }
+        if ($null -ne $Sched.PSObject.Properties['incremental']) {
+            $incrementalMode.Checked = [bool]$Sched.incremental
+            $fullMode.Checked = -not $incrementalMode.Checked
+        }
     }.GetNewClosure()
 
     $applyLanguage = {
@@ -133,6 +155,8 @@ function New-ScheduleView([scriptblock]$GetCurrentConfig, [scriptblock]$OnSavePr
         $freqBox.SelectedIndex = if ($curIdx -eq 1) { 1 } else { 0 }
         $lblDay.Text = T 'lbl_day'
         $lblTime.Text = T 'lbl_time'
+        $fullMode.Text = T 'btn_mode_full'
+        $incrementalMode.Text = T 'btn_mode_inc'
         $statusBox.Text = Get-TaskStatusText $taskName
     }.GetNewClosure()
 

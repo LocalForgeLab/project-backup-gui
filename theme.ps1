@@ -148,12 +148,12 @@ function Enable-RibbonCard($Card) {
 }
 
 function Update-ButtonRoundRegion($Btn) {
-    $p = if ($Btn.Tag -eq 'ribbon_tab_active') {
-        New-TopRoundPath $Btn.Width $Btn.Height 3
-    } else {
-        New-RoundPath $Btn.Width $Btn.Height 8
+    if ($Btn.Region) {
+        $Btn.Region.Dispose()
+        $Btn.Region = $null
     }
-    if ($Btn.Region) { $Btn.Region.Dispose() }
+    if ($Btn.Tag -ne 'ribbon_tab_active') { return }
+    $p = New-TopRoundPath $Btn.Width $Btn.Height 3
     $Btn.Region = New-Object System.Drawing.Region($p)
     $p.Dispose()
 }
@@ -163,8 +163,28 @@ function Enable-RoundButton($Btn) {
     if ($script:roundHooked.Contains($hash)) { return }
     [void]$script:roundHooked.Add($hash)
 
+    $flags = [Reflection.BindingFlags] 'Instance, NonPublic'
+    $setStyle = [Windows.Forms.Control].GetMethod(
+        'SetStyle',
+        $flags,
+        $null,
+        @([Windows.Forms.ControlStyles], [bool]),
+        $null
+    )
+    foreach ($style in @(
+        [Windows.Forms.ControlStyles]::UserPaint,
+        [Windows.Forms.ControlStyles]::AllPaintingInWmPaint,
+        [Windows.Forms.ControlStyles]::OptimizedDoubleBuffer,
+        [Windows.Forms.ControlStyles]::ResizeRedraw,
+        [Windows.Forms.ControlStyles]::Opaque
+    )) {
+        [void]$setStyle.Invoke($Btn, @($style, $true))
+    }
+
     $Btn.Add_Resize({ param($s, $e) Update-ButtonRoundRegion $s })
     Update-ButtonRoundRegion $Btn
+    $Btn.Add_MouseEnter({ param($s, $e) $s.Invalidate() }.GetNewClosure())
+    $Btn.Add_MouseLeave({ param($s, $e) $s.Invalidate() }.GetNewClosure())
 
     $Btn.Add_Paint({
         param($s, $e)
@@ -183,16 +203,58 @@ function Enable-RoundButton($Btn) {
             } finally { $pen.Dispose() }
             return
         }
-        $p = New-RoundPath $s.Width $s.Height 8
-        $bw = if ($s.Tag -eq 'active') { 2 } else { 1 }
-        $pen = New-Object System.Drawing.Pen($s.FlatAppearance.BorderColor, $bw)
-        try { $e.Graphics.DrawPath($pen, $p) } finally { $pen.Dispose(); $p.Dispose() }
+        $p = New-RoundPath $s.Width $s.Height 4
+        $hovered = $s.ClientRectangle.Contains(
+            $s.PointToClient([Windows.Forms.Cursor]::Position)
+        )
+        $fillColor = if ($hovered -and $s.Enabled) {
+            $s.FlatAppearance.MouseOverBackColor
+        } else {
+            $s.BackColor
+        }
+        $fillBrush = New-Object System.Drawing.SolidBrush($fillColor)
+        $state = $e.Graphics.Save()
+        try {
+            $e.Graphics.Clear($s.Parent.BackColor)
+            $e.Graphics.FillPath($fillBrush, $p)
+            $img = $s.Image
+            $hasImage = $null -ne $img
+            $textRect = New-Object Drawing.Rectangle(
+                4,
+                2,
+                [Math]::Max(1, $s.Width - 8),
+                [Math]::Max(1, $s.Height - 4)
+            )
+            $format = [Windows.Forms.TextFormatFlags]::HorizontalCenter -bor
+                [Windows.Forms.TextFormatFlags]::VerticalCenter -bor
+                [Windows.Forms.TextFormatFlags]::SingleLine -bor
+                [Windows.Forms.TextFormatFlags]::EndEllipsis
+            if ($hasImage) {
+                $imageX = [int](($s.Width - $img.Width) / 2)
+                $e.Graphics.DrawImage($img, $imageX, 5)
+                $textRect.Y = 28
+                $textRect.Height = [Math]::Max(1, $s.Height - 30)
+            }
+            [Windows.Forms.TextRenderer]::DrawText(
+                $e.Graphics,
+                $s.Text,
+                $s.Font,
+                $textRect,
+                $s.ForeColor,
+                $format
+            )
+        } finally {
+            $e.Graphics.Restore($state)
+            $fillBrush.Dispose()
+            $p.Dispose()
+        }
     })
 }
 
 function Apply-ControlTheme($Control, $Theme) {
     if ($Control -is [Windows.Forms.Button]) {
         $Control.FlatStyle = 'Flat'
+        $Control.UseVisualStyleBackColor = $false
         $Control.FlatAppearance.BorderSize = 0
         $Control.FlatAppearance.MouseOverBackColor = $Theme.Hover
         if ($Control.Tag -eq 'ribbon_tab_active') {
@@ -204,17 +266,17 @@ function Apply-ControlTheme($Control, $Theme) {
             $Control.BackColor = $Theme.Bg
             $Control.ForeColor = $Theme.Muted
         } elseif ($Control.Tag -eq 'ribbon_action_active') {
-            $Control.FlatAppearance.BorderColor = $Theme.Btn
-            $Control.BackColor = $Theme.Btn
-            $Control.ForeColor = $Theme.Fg
+            $Control.FlatAppearance.BorderColor = $Theme.Accent
+            $Control.BackColor = $Theme.Accent
+            $Control.ForeColor = $Theme.AccentFg
         } elseif ($Control.Tag -eq 'ribbon_action') {
             $Control.FlatAppearance.BorderColor = $Theme.Panel
             $Control.BackColor = $Theme.Panel
             $Control.ForeColor = $Theme.Fg
         } elseif ($Control.Tag -eq 'active') {
             $Control.FlatAppearance.BorderColor = $Theme.Accent
-            $Control.BackColor = $Theme.Panel
-            $Control.ForeColor = $Theme.Fg
+            $Control.BackColor = $Theme.Accent
+            $Control.ForeColor = $Theme.AccentFg
         } elseif ($Control.Tag -eq 'primary') {
             $Control.FlatAppearance.BorderColor = $Theme.Accent
             $Control.BackColor = $Theme.Accent

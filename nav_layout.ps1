@@ -40,7 +40,7 @@ function New-RibbonGroup([string]$Title, [Windows.Forms.Control[]]$Buttons) {
     if ($totalW -lt 68) { $totalW = 68 }
 
     $grp = New-Object Windows.Forms.Panel
-    $grp.Size = New-Object Drawing.Size($totalW, 68)
+    $grp.Size = New-Object Drawing.Size($totalW, 54)
     $grp.Margin = New-Object Windows.Forms.Padding(0)
     $grp.Tag = 'card'
 
@@ -52,16 +52,7 @@ function New-RibbonGroup([string]$Title, [Windows.Forms.Control[]]$Buttons) {
     $row.Tag = 'card'
     foreach ($btn in $Buttons) { [void]$row.Controls.Add($btn) }
 
-    $cap = New-Object Windows.Forms.Label
-    $cap.Location = New-Object Drawing.Point(0, 54)
-    $cap.Size = New-Object Drawing.Size($totalW, 14)
-    $cap.Text = $Title
-    $cap.TextAlign = 'MiddleCenter'
-    $cap.Font = New-Object Drawing.Font('Malgun Gothic', 7.5)
-    $cap.Tag = 'muted'
-
     [void]$grp.Controls.Add($row)
-    [void]$grp.Controls.Add($cap)
     return $grp
 }
 
@@ -134,12 +125,13 @@ function Initialize-NavShell($Form) {
     $bottomBar.ColumnCount = 2
     $bottomBar.RowCount = 1
     $bottomBar.Margin = New-Object Windows.Forms.Padding(0)
-    [void]$bottomBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('AutoSize')))
-    [void]$bottomBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
+    [void]$bottomBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 82)))
+    [void]$bottomBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 18)))
     $root.Controls.Add($bottomBar, 0, 3)
 
     $statusLbl = New-Object Windows.Forms.Label
-    $statusLbl.AutoSize = $true
+    $statusLbl.AutoSize = $false
+    $statusLbl.AutoEllipsis = $true
     $statusLbl.Dock = 'Fill'
     $statusLbl.Padding = New-Object Windows.Forms.Padding(12, 0, 14, 0)
     $statusLbl.Text = T 'status_ready'
@@ -159,8 +151,12 @@ function Initialize-NavShell($Form) {
     $mainButtons = [ordered]@{
         dashboard = New-NavButton (T 'nav_dashboard') 124 33
         backup    = New-NavButton (T 'nav_backup') 108 33
-        restore   = New-NavButton (T 'nav_restore') 134 33
-        logs      = New-NavButton (T 'nav_logs') 96 33
+        schedule  = New-NavButton (T 'sub_schedule') 108 33
+        restore   = New-NavButton (T 'nav_restore') 120 33
+        logs      = New-NavButton (T 'nav_logs') 88 33
+        theme     = New-NavButton (T 'nav_theme') 88 33
+        language  = New-NavButton 'Language' 96 33
+        help      = New-NavButton 'Help' 88 33
     }
     foreach ($btn in $mainButtons.Values) {
         $btn.Font = New-Object Drawing.Font('Malgun Gothic', 9.5, [Drawing.FontStyle]::Bold)
@@ -169,27 +165,15 @@ function Initialize-NavShell($Form) {
         [void]$mainBar.Controls.Add($btn)
     }
 
-    $themeBtn = New-NavButton ((T 'nav_theme') + ' ▾') 96 30
-    $themeBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
-    $langBtn = New-NavButton 'Language ▾' 112 30
-    $langBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
     $fsBtn = New-NavButton 'F11' 56 30
     $fsBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
-    $helpBtn = New-NavButton ('? ' + (T 'nav_help')) 82 30
-    $helpBtn.Font = New-Object Drawing.Font('Malgun Gothic', 9, [Drawing.FontStyle]::Bold)
-    $helpBtn.Margin = New-Object Windows.Forms.Padding(0)
-    [void]$rightBar.Controls.Add($themeBtn)
-    [void]$rightBar.Controls.Add($langBtn)
+    $fsBtn.Margin = New-Object Windows.Forms.Padding(0)
     [void]$rightBar.Controls.Add($fsBtn)
-    [void]$rightBar.Controls.Add($helpBtn)
 
     return @{
         Root             = $root
         MainButtons      = $mainButtons
-        ThemeButton      = $themeBtn
-        LangButton       = $langBtn
         FullScreenButton = $fsBtn
-        HelpButton       = $helpBtn
         RibbonCard       = $ribbonCard
         SubBar           = $subBar
         ContentBox       = $contentBox

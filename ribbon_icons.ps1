@@ -28,6 +28,17 @@ function New-RibbonVectorIcon([string]$Kind, [System.Drawing.Color]$Color, [int]
                 $g.DrawLine($pen, 17, 5, 16, 6)
                 $g.DrawLine($pen, 6, 16, 5, 17)
             }
+            'language' {
+                $g.DrawEllipse($pen, 3, 3, 16, 16)
+                $g.DrawLine($pen, 3, 11, 19, 11)
+                $g.DrawArc($pen, 6, 3, 10, 16, 90, 180)
+            }
+            'help' {
+                $g.DrawEllipse($pen, 4, 3, 14, 14)
+                $g.DrawArc($pen, 8, 6, 6, 6, 180, 200)
+                $g.DrawLine($pen, 11, 12, 11, 14)
+                $g.FillEllipse($brush, 10, 16, 2, 2)
+            }
             'sources' {
                 $pts = [System.Drawing.Point[]]@(
                     (New-Object System.Drawing.Point(2, 6)),
@@ -47,6 +58,12 @@ function New-RibbonVectorIcon([string]$Kind, [System.Drawing.Color]$Color, [int]
                 $g.DrawRectangle($pen, 3, 5, 16, 12)
                 $g.DrawLine($pen, 3, 13, 19, 13)
                 $g.FillEllipse($brush, 15, 14, 2, 2)
+            }
+            'full' {
+                $g.DrawRectangle($pen, 3, 3, 13, 13)
+                $g.DrawRectangle($pen, 7, 7, 13, 13)
+                $g.DrawLine($pen, 10, 13, 13, 16)
+                $g.DrawLine($pen, 13, 16, 18, 10)
             }
             'schedule' {
                 $g.DrawEllipse($pen, 3, 3, 16, 16)

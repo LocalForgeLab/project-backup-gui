@@ -50,19 +50,18 @@ function Invoke-SafeCallback([string]$Name, [scriptblock]$Callback, [object[]]$A
 . (Join-Path $PSScriptRoot 'dashboard_views.ps1')
 . (Join-Path $PSScriptRoot 'help_dialog.ps1')
 
-$dataRoot = if ($env:PROJECT_BACKUP_DATA_DIR) { $env:PROJECT_BACKUP_DATA_DIR } else { $PSScriptRoot }
-$profilePath = Join-Path $dataRoot 'backup_profile.json'
+$profilePath = Join-Path $PSScriptRoot 'backup_profile.json'
 $savedProfile = Load-BackupProfile $profilePath
 $configuredLogRoot = if ($null -ne $savedProfile -and $savedProfile.PSObject.Properties['logRoot']) {
     [string]$savedProfile.logRoot
 } else { $null }
-$logRoot = Resolve-LogRoot $configuredLogRoot (Join-Path $dataRoot 'logs')
+$logRoot = Resolve-LogRoot $configuredLogRoot (Join-Path $PSScriptRoot 'logs')
 $script:logRoot = $logRoot
 if ($null -ne $savedProfile -and $null -ne $savedProfile.PSObject.Properties['language'] -and $savedProfile.language) {
     Set-UiLanguage ([string]$savedProfile.language)
 }
 
-$script:AppVersion = '0.4.0'
+$script:AppVersion = '0.5.0'
 $form = New-Object Windows.Forms.Form
 $form.Text = (T 'app_title') + " v$script:AppVersion"
 $form.Size = New-Object Drawing.Size(1024, 768)
@@ -97,8 +96,12 @@ $toggleFullScreen = {
     }
 }
 
+$script:suppressProfileSave = $false
+$script:lastSaveError = ''
+
 $saveCurrentProfile = {
-    if ($null -eq $script:backupCtrls) { return }
+    if ($null -eq $script:backupCtrls) { return $true }
+    if ($script:suppressProfileSave) { return $true }
     try {
         $data = & $script:backupCtrls.ExportState
         $data.theme = $script:currentTheme
@@ -106,7 +109,17 @@ $saveCurrentProfile = {
         $data.logRoot = $script:logRoot
         if ($script:scheduleCtrls) { $data.schedule = & $script:scheduleCtrls.ExportSchedule }
         Save-BackupProfile $profilePath $data
-    } catch {}
+        $script:lastSaveError = ''
+        return $true
+    } catch {
+        $script:lastSaveError = $_.Exception.Message
+        try {
+            $errLog = Join-Path $script:logRoot 'startup_errors.log'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $errLog) -Force | Out-Null
+            Add-Content -LiteralPath $errLog -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz') Profile save failed: $($_.Exception.Message)" -Encoding UTF8
+        } catch {}
+        return $false
+    }
 }
 
 $exportAllSettings = {
@@ -114,11 +127,23 @@ $exportAllSettings = {
 }
 
 $importAllSettings = {
-    Import-FullSettingsDialog $form $script:backupCtrls $script:scheduleCtrls $themes $selectTheme $selectLanguage $updateSummary
+    $script:suppressProfileSave = $true
+    try {
+        Import-FullSettingsDialog $form $script:backupCtrls $script:scheduleCtrls $themes $selectTheme $selectLanguage $updateSummary
+    } finally {
+        $script:suppressProfileSave = $false
+    }
+    [void](& $saveCurrentProfile)
 }
 
 $resetAllSettings = {
-    Reset-AllSettings $form $profilePath $script:backupCtrls $script:scheduleCtrls $selectTheme $selectLanguage $updateSummary
+    $script:suppressProfileSave = $true
+    try {
+        Reset-AllSettings $form $profilePath $script:backupCtrls $script:scheduleCtrls $selectTheme $selectLanguage $updateSummary
+    } finally {
+        $script:suppressProfileSave = $false
+    }
+    [void](& $saveCurrentProfile)
 }
 
 $selectTheme = {
@@ -126,8 +151,9 @@ $selectTheme = {
     if ($themes.Contains($Name)) {
         $script:currentTheme = $Name
         Apply-ControlTheme $form $themes[$Name]
-        if ($script:themeMenuRef) { Apply-MenuTheme $script:themeMenuRef $themes[$Name] }
-        if ($script:langMenuRef)  { Apply-MenuTheme $script:langMenuRef  $themes[$Name] }
+        if ($script:dashCtrls -and $script:dashCtrls.PSObject.Properties['RefreshThemeSelection']) {
+            & $script:dashCtrls.RefreshThemeSelection $Name $themes[$Name]
+        }
         & $saveCurrentProfile
     }
 }
@@ -158,6 +184,7 @@ $updateSummary = {
         '',
         (T 'sum_last_run_hdr' @($lastRun))
     ) -join "`r`n"
+    & $updateSleepGuardDisplay
 }
 
 $script:backupCtrls = New-BackupViews $form { param($cfg) Start-JobProcess $cfg } $updateSummary {
@@ -165,6 +192,7 @@ $script:backupCtrls = New-BackupViews $form { param($cfg) Start-JobProcess $cfg 
 }
 $script:scheduleCtrls = New-ScheduleView $script:backupCtrls.ExportState $saveCurrentProfile
 $script:restoreCtrls = New-RestoreViews $form { param($cfg) Start-JobProcess $cfg }
+$script:helpCtrls = New-HelpView
 $selectLogRoot = {
     param([string]$NewRoot)
     $NewRoot = [string]$NewRoot
@@ -176,18 +204,29 @@ $selectLogRoot = {
     & $saveCurrentProfile
 }
 $script:dashCtrls = New-DashboardAndLogViews $logRoot @($themes.Keys) `
-    { param($m, $s) & $navigateTo $m $s } $selectTheme $toggleFullScreen $exportAllSettings $importAllSettings $resetAllSettings $selectLogRoot
+    { param($m, $s) & $navigateTo $m $s } $selectTheme { param($code) & $selectLanguage $code } `
+    $exportAllSettings $importAllSettings $resetAllSettings $selectLogRoot
 
 $subDefs = @{
     dashboard = @(
-        @{ Key = 'summary'; TextKey = 'sub_summary'; Icon = 'summary'; Hint = 'hint_summary';    Width = 96;  View = $script:dashCtrls.Views.summary },
-        @{ Key = 'theme';   TextKey = 'sub_theme';   Icon = 'theme';   Hint = 'hint_theme_view'; Width = 104; View = $script:dashCtrls.Views.theme }
+        @{ Key = 'summary'; TextKey = 'sub_summary'; Icon = 'summary'; Hint = 'hint_summary'; Width = 96; View = $script:dashCtrls.Views.summary }
     )
     backup = @(
         @{ Key = 'sources';  TextKey = 'sub_sources';  Icon = 'sources';  Hint = 'hint_set_sources'; Width = 116; View = $script:backupCtrls.Views.sources },
         @{ Key = 'excludes'; TextKey = 'sub_excludes'; Icon = 'excludes'; Hint = 'hint_tab_backup';  Width = 96;  View = $script:backupCtrls.Views.excludes },
-        @{ Key = 'drive';    TextKey = 'sub_drive';    Icon = 'drive';    Hint = 'hint_set_drive';   Width = 108; View = $script:backupCtrls.Views.drive },
-        @{ Key = 'schedule'; TextKey = 'sub_schedule'; Icon = 'schedule'; Hint = 'hint_sched_chk';   Width = 96;  View = $script:scheduleCtrls.Panel }
+        @{ Key = 'drive';    TextKey = 'sub_drive';    Icon = 'drive';    Hint = 'hint_set_drive';   Width = 108; View = $script:backupCtrls.Views.drive }
+    )
+    schedule = @(
+        @{ Key = 'settings'; TextKey = 'sub_schedule'; Icon = 'schedule'; Hint = 'hint_sched_chk'; Width = 108; View = $script:scheduleCtrls.Panel }
+    )
+    theme = @(
+        @{ Key = 'settings'; TextKey = 'sub_theme'; Icon = 'theme'; Hint = 'hint_theme_view'; Width = 116; View = $script:dashCtrls.Views.theme }
+    )
+    language = @(
+        @{ Key = 'settings'; TextKey = 'nav_language'; Icon = 'language'; Hint = 'hint_lang'; Width = 116; View = $script:dashCtrls.Views.language }
+    )
+    help = @(
+        @{ Key = 'guide'; TextKey = 'nav_help'; Icon = 'help'; Hint = 'hint_help'; Width = 116; View = $script:helpCtrls.Panel }
     )
     restore = @(
         @{ Key = 'folder';  TextKey = 'sub_restore_folder'; Icon = 'restore'; Hint = 'hint_restore_view'; Width = 120; View = $script:restoreCtrls.Views.folder },
@@ -203,33 +242,18 @@ $script:ribbonRestoreBtn = $null
 $script:ribbonInstallBtn = $null
 $script:jobRunning = $false
 
-function Set-RtlRecursive($ctrl, [bool]$isRtl) {
-    $ctrl.RightToLeft = if ($isRtl) {
-        [System.Windows.Forms.RightToLeft]::Yes
-    } else {
-        [System.Windows.Forms.RightToLeft]::No
-    }
-    if ($null -ne $ctrl.PSObject.Properties['UseCompatibleTextRendering']) {
-        $ctrl.UseCompatibleTextRendering = $isRtl
-    }
-    foreach ($child in $ctrl.Controls) {
-        Set-RtlRecursive $child $isRtl
-    }
-}
-
 $selectLanguage = {
     param([string]$Code)
     Set-UiLanguage $Code
-    $form.RightToLeftLayout = $false
-    Set-RtlRecursive $form ($Code -eq 'ar')
     $form.Text = (T 'app_title') + " v$script:AppVersion"
     $shell.MainButtons['dashboard'].Text = T 'nav_dashboard'
     $shell.MainButtons['backup'].Text = T 'nav_backup'
+    $shell.MainButtons['schedule'].Text = T 'sub_schedule'
+    $shell.MainButtons['theme'].Text = T 'nav_theme'
+    $shell.MainButtons['language'].Text = 'Language'
+    $shell.MainButtons['help'].Text = 'Help'
     $shell.MainButtons['restore'].Text = T 'nav_restore'
     $shell.MainButtons['logs'].Text = T 'nav_logs'
-    $shell.ThemeButton.Text = (T 'nav_theme') + ' ▾'
-    $shell.LangButton.Text = 'Language ▾'
-    $shell.HelpButton.Text = '? ' + (T 'nav_help')
     if (-not $script:jobRunning) {
         $shell.StatusLabel.Text = T 'status_ready'
     }
@@ -237,6 +261,7 @@ $selectLanguage = {
     & $script:backupCtrls.ApplyLanguage
     & $script:restoreCtrls.ApplyLanguage
     & $script:scheduleCtrls.ApplyLanguage
+    & $script:helpCtrls.ApplyLanguage
     & $navigateTo $script:activeMain $script:activeSub
     & $saveCurrentProfile
 }
@@ -276,7 +301,8 @@ $navigateTo = {
         if ($def.Hint) { Register-HoverHelp $subBtn $def.Hint }
         $actionBtns += $subBtn
     }
-    [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T ("nav_$MainKey")) $actionBtns))
+    $mainGroupTitle = if ($MainKey -eq 'schedule') { T 'sub_schedule' } else { T ("nav_$MainKey") }
+    [void]$shell.SubBar.Controls.Add((New-RibbonGroup $mainGroupTitle $actionBtns))
 
     if ($MainKey -eq 'dashboard') {
         [void]$shell.SubBar.Controls.Add((New-RibbonSeparator))
@@ -306,7 +332,7 @@ $navigateTo = {
             $bd.Add_Click({ Invoke-SafeCallback 'bak.delsrc' $backupCtrls.Actions.DelSource }.GetNewClosure())
             Register-HoverHelp $bd 'hint_del_sel' $true
             $isInc = & $backupCtrls.IsIncremental
-            $bf = New-RibbonActionButton (T 'btn_mode_full') 74 'check'
+            $bf = New-RibbonActionButton (T 'btn_mode_full') 74 'full'
             if (-not $isInc) { $bf.Tag = 'ribbon_action_active' }
             $bf.Add_Click({ Invoke-SafeCallback 'bak.full' $backupCtrls.Actions.SetFull; & $navigateTo 'backup' 'sources' }.GetNewClosure())
             Register-HoverHelp $bf 'hint_mode_full'
@@ -331,24 +357,13 @@ $navigateTo = {
             $bd.Add_Click({ Invoke-SafeCallback 'bak.deldst' $backupCtrls.Actions.DelDest }.GetNewClosure())
             Register-HoverHelp $bd 'hint_del_sel' $true
             $ctxBtns = @($ba, $bd)
-        } elseif ($SubKey -eq 'schedule') {
-            $br = New-RibbonActionButton (T 'btn_sched_reg') 96 'save'
-            $br.Add_Click({ Invoke-SafeCallback 'sch.reg' $scheduleCtrls.Actions.Register }.GetNewClosure())
-            Register-HoverHelp $br 'hint_sched_reg'
-            $bd = New-RibbonActionButton (T 'btn_sched_del') 78 'delete'
-            $bd.Add_Click({ Invoke-SafeCallback 'sch.del' $scheduleCtrls.Actions.Delete }.GetNewClosure())
-            Register-HoverHelp $bd 'hint_sched_del' $true
-            $bc = New-RibbonActionButton (T 'btn_sched_chk') 88 'refresh'
-            $bc.Add_Click({ Invoke-SafeCallback 'sch.chk' $scheduleCtrls.Actions.Refresh }.GetNewClosure())
-            Register-HoverHelp $bc 'hint_sched_chk'
-            $ctxBtns = @($br, $bd, $bc)
         }
         if ($ctxBtns.Count -gt 0) {
             [void]$shell.SubBar.Controls.Add((New-RibbonSeparator))
             [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T $defs[0].TextKey) $ctxBtns))
         }
         [void]$shell.SubBar.Controls.Add((New-RibbonSeparator))
-        $btnText = if ($script:jobRunning) { T 'btn_stop_backup' } else { T 'btn_start_backup' }
+        $btnText = if ($script:jobRunning) { (T 'btn_stop_backup').TrimStart('■ ') } else { (T 'btn_start_backup').TrimStart('▶ ') }
         $btnIcon = if ($script:jobRunning) { 'stop' } else { 'start' }
         $startBtn = New-RibbonActionButton $btnText 96 $btnIcon
         $startBtn.Tag = 'primary'
@@ -368,10 +383,22 @@ $navigateTo = {
         else { Register-HoverHelp $startBtn 'hint_start_backup' }
         [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T 'nav_backup') @($startBtn)))
         $script:subStartBtn = $startBtn
+    } elseif ($MainKey -eq 'schedule') {
+        [void]$shell.SubBar.Controls.Add((New-RibbonSeparator))
+        $br = New-RibbonActionButton (T 'btn_sched_reg') 96 'save'
+        $br.Add_Click({ Invoke-SafeCallback 'sch.reg' $scheduleCtrls.Actions.Register }.GetNewClosure())
+        Register-HoverHelp $br 'hint_sched_reg'
+        $bd = New-RibbonActionButton (T 'btn_sched_del') 78 'delete'
+        $bd.Add_Click({ Invoke-SafeCallback 'sch.del' $scheduleCtrls.Actions.Delete }.GetNewClosure())
+        Register-HoverHelp $bd 'hint_sched_del' $true
+        $bc = New-RibbonActionButton (T 'btn_sched_chk') 88 'refresh'
+        $bc.Add_Click({ Invoke-SafeCallback 'sch.chk' $scheduleCtrls.Actions.Refresh }.GetNewClosure())
+        Register-HoverHelp $bc 'hint_sched_chk'
+        [void]$shell.SubBar.Controls.Add((New-RibbonGroup (T 'sub_schedule') @($br, $bd, $bc)))
     } elseif ($MainKey -eq 'restore') {
         [void]$shell.SubBar.Controls.Add((New-RibbonSeparator))
         if ($SubKey -eq 'folder') {
-            $rb = New-RibbonActionButton (T 'btn_start_restore') 104 'start'
+            $rb = New-RibbonActionButton ((T 'btn_start_restore').TrimStart('▶ ')) 104 'start'
             $rb.Tag = 'primary'; $rb.Enabled = (-not $script:jobRunning)
             $rb.Font = New-Object Drawing.Font('Malgun Gothic', 8.5, [Drawing.FontStyle]::Bold)
             $rb.Add_Click({ Invoke-SafeCallback 'res.start' $restoreCtrls.Actions.StartRestore }.GetNewClosure())
@@ -385,7 +412,7 @@ $navigateTo = {
             $sn = New-RibbonActionButton (T 'btn_sel_none') 80 'delete'
             $sn.Add_Click({ Invoke-SafeCallback 'inst.none' $restoreCtrls.Actions.SelectNone }.GetNewClosure())
             Register-HoverHelp $sn 'hint_sel_none'
-            $ib = New-RibbonActionButton (T 'btn_start_install') 112 'install'
+            $ib = New-RibbonActionButton ((T 'btn_start_install').TrimStart('▶ ')) 112 'install'
             $ib.Tag = 'primary'; $ib.Enabled = (-not $script:jobRunning)
             $ib.Font = New-Object Drawing.Font('Malgun Gothic', 8.5, [Drawing.FontStyle]::Bold)
             $ib.Add_Click({ Invoke-SafeCallback 'inst.start' $restoreCtrls.Actions.StartInstall }.GetNewClosure())
@@ -423,55 +450,22 @@ $navigateTo = {
 foreach ($k in $shell.MainButtons.Keys) {
     $mk = $k
     $shell.MainButtons[$k].Add_Click({ & $navigateTo $mk }.GetNewClosure())
-    Register-HoverHelp $shell.MainButtons[$k] "hint_tab_$k"
+    $hintKey = if ($k -eq 'schedule') {
+        'hint_sched_chk'
+    } elseif ($k -eq 'theme') {
+        'hint_theme'
+    } elseif ($k -eq 'language') {
+        'hint_lang'
+    } elseif ($k -eq 'help') {
+        'hint_help'
+    } else {
+        "hint_tab_$k"
+    }
+    Register-HoverHelp $shell.MainButtons[$k] $hintKey
 }
-Register-HoverHelp $shell.ThemeButton 'hint_theme'
-Register-HoverHelp $shell.LangButton 'hint_lang'
 Register-HoverHelp $shell.FullScreenButton 'hint_fs'
-Register-HoverHelp $shell.HelpButton 'hint_help'
 
-$themeMenu = New-Object Windows.Forms.ContextMenuStrip
-$script:themeMenuRef = $themeMenu
-foreach ($tName in $themes.Keys) {
-    $tmi = New-Object Windows.Forms.ToolStripMenuItem((Get-ThemeDisplayName $tName))
-    $capturedT = $tName
-    $tmi.Add_Click({ & $selectTheme $capturedT }.GetNewClosure())
-    [void]$themeMenu.Items.Add($tmi)
-}
-Apply-MenuTheme $themeMenu $themes[$script:currentTheme]
-$shell.ThemeButton.Add_Click({
-    $i = 0
-    foreach ($tName in $themes.Keys) {
-        $themeMenu.Items[$i].Text = Get-ThemeDisplayName $tName
-        $themeMenu.Items[$i].Checked = ($tName -eq $script:currentTheme)
-        $i++
-    }
-    Apply-MenuTheme $themeMenu $themes[$script:currentTheme]
-    $themeMenu.Show($shell.ThemeButton, (New-Object Drawing.Point(0, $shell.ThemeButton.Height)))
-}.GetNewClosure())
-
-$langMenu = New-Object Windows.Forms.ContextMenuStrip
-$script:langMenuRef = $langMenu
-foreach ($langItem in (Get-SupportedLanguages)) {
-    $mi = New-Object Windows.Forms.ToolStripMenuItem($langItem.Name)
-    $code = $langItem.Code
-    $mi.Add_Click({ & $selectLanguage $code }.GetNewClosure())
-    [void]$langMenu.Items.Add($mi)
-}
-Apply-MenuTheme $langMenu $themes[$script:currentTheme]
-$shell.LangButton.Add_Click({
-    $curCode = Get-UiLanguage
-    $langs = Get-SupportedLanguages
-    for ($i = 0; $i -lt $langMenu.Items.Count; $i++) {
-        $langMenu.Items[$i].Checked = ($langs[$i].Code -eq $curCode)
-    }
-    Apply-MenuTheme $langMenu $themes[$script:currentTheme]
-    $langMenu.Show($shell.LangButton, (New-Object Drawing.Point(0, $shell.LangButton.Height)))
-}.GetNewClosure())
 $shell.FullScreenButton.Add_Click({ & $toggleFullScreen }.GetNewClosure())
-$shell.HelpButton.Add_Click({
-    Show-HelpDialog $form $themes[$script:currentTheme]
-}.GetNewClosure())
 
 $form.Add_KeyDown({
     param($sender, $e)
@@ -482,8 +476,34 @@ $form.Add_KeyDown({
     }
 })
 
+$updateSleepGuardDisplay = {
+    if ($null -eq $script:dashCtrls -or $null -eq $script:dashCtrls.SleepStatusLabel) { return }
+    $state = 'normal'
+    if ($script:jobRunning -and $script:runningJobAction -eq 'backup') {
+        $state = 'pending'
+        if ($script:jobDir) {
+            $stateRaw = (Read-SharedLogText @((Join-Path $script:jobDir 'sleep_guard.status'))).Trim().ToLowerInvariant()
+            if ($stateRaw) { $state = $stateRaw }
+        }
+    } elseif (-not $script:jobRunning -and $script:runningJobAction -eq 'backup' -and $script:jobDir) {
+        $stateRaw = (Read-SharedLogText @((Join-Path $script:jobDir 'sleep_guard.status'))).Trim().ToLowerInvariant()
+        if ($stateRaw -eq 'unavailable' -or $stateRaw -eq 'restore_failed') {
+            $state = $stateRaw
+        }
+    }
+    $stateKey = switch ($state) {
+        'enabled' { 'sum_sleep_active' }
+        'unavailable' { 'sum_sleep_failed' }
+        'restore_failed' { 'sum_sleep_restore_failed' }
+        'pending' { 'sum_sleep_pending' }
+        default { 'sum_sleep_normal' }
+    }
+    $script:dashCtrls.SleepStatusLabel.Text = T 'sum_sleep_hdr' @((T $stateKey))
+}
+
 $script:process = $null; $script:stdoutPath = $null
 $script:stderrPath = $null; $script:jobDir = $null; $script:logReadErrorShown = $false
+$script:runningJobAction = $null
 $script:timer = New-Object Windows.Forms.Timer; $script:timer.Interval = 700
 
 function Update-Log {
@@ -499,13 +519,69 @@ function Update-Log {
 function Set-ActionButtonsEnabled([bool]$Enabled) {
     $script:jobRunning = -not $Enabled
     if ($script:subStartBtn) {
-        $script:subStartBtn.Text = if ($Enabled) { T 'btn_start_backup' } else { T 'btn_stop_backup' }
+        $script:subStartBtn.Text = if ($Enabled) {
+            (T 'btn_start_backup').TrimStart('▶ ')
+        } else {
+            (T 'btn_stop_backup').TrimStart('■ ')
+        }
         $script:subStartBtn.AccessibleDescription = if ($Enabled) { 'start' } else { 'stop' }
         Apply-ControlTheme $script:subStartBtn $themes[$script:currentTheme]
         $script:subStartBtn.Enabled = $true
     }
     if ($script:ribbonRestoreBtn) { $script:ribbonRestoreBtn.Enabled = $Enabled }
     if ($script:ribbonInstallBtn) { $script:ribbonInstallBtn.Enabled = $Enabled }
+}
+
+function Format-BackupBytePair([long]$CopiedBytes, [long]$TotalBytes) {
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    if ($TotalBytes -ge 1GB) {
+        return [string]::Format($culture, '{0:N1} / {1:N1} GB', ($CopiedBytes / 1GB), ($TotalBytes / 1GB))
+    } elseif ($TotalBytes -ge 1MB) {
+        return [string]::Format($culture, '{0:N1} / {1:N1} MB', ($CopiedBytes / 1MB), ($TotalBytes / 1MB))
+    } elseif ($TotalBytes -ge 1KB) {
+        return [string]::Format($culture, '{0:N1} / {1:N1} KB', ($CopiedBytes / 1KB), ($TotalBytes / 1KB))
+    }
+    return "$CopiedBytes / $TotalBytes B"
+}
+
+function Format-BackupDuration([int]$Seconds) {
+    $Seconds = [Math]::Max(0, $Seconds)
+    $hours = [Math]::Floor($Seconds / 3600)
+    $minutes = [Math]::Floor(($Seconds % 3600) / 60)
+    if ($hours -gt 0) { return (T 'duration_hours_minutes' @($hours, $minutes)) }
+    if ($minutes -gt 0) { return (T 'duration_minutes' @($minutes)) }
+    return (T 'duration_less_minute')
+}
+
+function Update-BackupStatusDetail([int]$FallbackPercent) {
+    $detailPath = Join-Path $script:jobDir 'progress_detail.json'
+    if (-not (Test-Path -LiteralPath $detailPath -PathType Leaf)) { return $false }
+    try {
+        $raw = Read-SharedLogText @($detailPath)
+        if ([string]::IsNullOrWhiteSpace($raw)) { return $false }
+        $detail = $raw | ConvertFrom-Json
+        $pct = [Math]::Max(0, [Math]::Min(100, [int]$detail.percent))
+        $copied = [Math]::Max(0, [long]$detail.copiedBytes)
+        $total = [Math]::Max(0, [long]$detail.totalBytes)
+        $elapsed = [Math]::Max(0, [int]$detail.elapsedSeconds)
+        $remaining = 0
+        if ($pct -gt 0 -and $pct -lt 100) {
+            $remaining = [int][Math]::Ceiling(($elapsed * (100 - $pct)) / [double]$pct)
+        }
+        $byteText = Format-BackupBytePair $copied $total
+        $currentPath = [string]$detail.currentPath
+        if ([string]::IsNullOrWhiteSpace($currentPath)) { $currentPath = (T 'status_preparing_copy') }
+        $shell.StatusLabel.Text = T 'status_backup_detail' @(
+            $pct,
+            $byteText,
+            $currentPath,
+            (Format-BackupDuration $elapsed),
+            (Format-BackupDuration $remaining)
+        )
+        return $true
+    } catch {
+        return $false
+    }
 }
 
 function Start-JobProcess($Config) {
@@ -515,6 +591,14 @@ function Start-JobProcess($Config) {
         $configPath = Join-Path $script:jobDir 'config.json'
         $script:stdoutPath = Join-Path $script:jobDir 'output.log'
         $script:stderrPath = Join-Path $script:jobDir 'error.log'
+        $script:runningJobAction = [string]$Config.action
+        if ($script:runningJobAction -eq 'backup') {
+            [IO.File]::WriteAllText(
+                (Join-Path $script:jobDir 'sleep_guard.status'),
+                'pending',
+                (New-Object Text.UTF8Encoding($false))
+            )
+        }
         if (-not $Config.ContainsKey('language')) { $Config['language'] = Get-UiLanguage }
         $json = ConvertTo-Json -InputObject $Config -Depth 4
         [IO.File]::WriteAllText($configPath, $json, (New-Object Text.UTF8Encoding($true)))
@@ -534,6 +618,7 @@ function Start-JobProcess($Config) {
         }
         $script:dashCtrls.LogBox.Text = T 'log_job_starting'
         $shell.StatusLabel.Text = T 'status_running' @($script:runningActionLabel)
+        & $updateSleepGuardDisplay
         Invoke-SafeCallback 'job.navigate_logs' $navigateTo @('logs', 'logs')
         $script:timer.Start()
     } catch {
@@ -553,8 +638,13 @@ $script:timer.Add_Tick({
             $pct = [Math]::Max(0, [Math]::Min(100, $pct))
             $script:dashCtrls.ProgressBar.Style = 'Blocks'
             $script:dashCtrls.ProgressBar.Value = $pct
-            $shell.StatusLabel.Text = T 'status_running_pct' @($script:runningActionLabel, $pct)
+            if ($script:runningJobAction -ne 'backup' -or -not (Update-BackupStatusDetail $pct)) {
+                $shell.StatusLabel.Text = T 'status_running_pct' @($script:runningActionLabel, $pct)
+            }
         }
+    }
+    if ($script:activeMain -eq 'dashboard' -and $script:activeSub -eq 'summary') {
+        try { & $updateSleepGuardDisplay } catch {}
     }
     if ($finished) {
         $script:timer.Stop(); $script:process.WaitForExit(); $code = $script:process.ExitCode
@@ -572,6 +662,7 @@ $script:timer.Add_Tick({
             $lb.AppendText("`r`n" + (T 'log_job_failed' @($code)) + "`r`n")
             $shell.StatusLabel.Text = T 'status_failed' @($code)
         }
+        & $updateSleepGuardDisplay
         $script:process.Dispose(); $script:process = $null
     }
     if ($logError -and (-not $script:logReadErrorShown -or $finished)) {
@@ -591,13 +682,18 @@ $form.Add_FormClosing({
 })
 
 if ($null -ne $savedProfile) {
-    & $script:backupCtrls.ApplyState $savedProfile
-    if ($null -ne $savedProfile.PSObject.Properties['schedule']) {
-        & $script:scheduleCtrls.ApplySchedule $savedProfile.schedule
-    }
-    if ($null -ne $savedProfile.PSObject.Properties['theme'] -and
-        $themes.Contains([string]$savedProfile.theme)) {
-        $script:currentTheme = [string]$savedProfile.theme
+    $script:suppressProfileSave = $true
+    try {
+        & $script:backupCtrls.ApplyState $savedProfile
+        if ($null -ne $savedProfile.PSObject.Properties['schedule']) {
+            & $script:scheduleCtrls.ApplySchedule $savedProfile.schedule
+        }
+        if ($null -ne $savedProfile.PSObject.Properties['theme'] -and
+            $themes.Contains([string]$savedProfile.theme)) {
+            $script:currentTheme = [string]$savedProfile.theme
+        }
+    } finally {
+        $script:suppressProfileSave = $false
     }
 }
 $form.Add_Shown({

@@ -6,6 +6,7 @@
         'nav_restore' = '복원'
         'nav_logs' = '로그'
         'nav_theme' = '테마'
+        'nav_language' = '언어'
         'nav_help' = '도움말'
         'sub_summary' = '상태 요약'
         'sub_theme' = '테마 / 화면'
@@ -25,6 +26,11 @@
         'status_ready' = '준비됨 (F11: 전체 화면)'
         'status_running' = '작업 진행 중... ({0})'
         'status_running_pct' = '작업 진행 중... ({0}) {1}%'
+        'status_backup_detail' = '백업 중 {0}% ({1}) | 현재: {2} | 경과 {3} · 남은 시간 약 {4}'
+        'status_preparing_copy' = '복사 준비 중'
+        'duration_hours_minutes' = '{0}시간 {1}분'
+        'duration_minutes' = '{0}분'
+        'duration_less_minute' = '1분 미만'
         'status_done' = '작업 완료 (F11: 전체 화면)'
         'status_failed' = '작업 실패 (종료 코드: {0})'
         'dash_sum_title' = '대시보드 요약'
@@ -44,6 +50,12 @@
         'sum_excludes_hdr' = '■ 제외 설정: {0}'
         'sum_dests_hdr' = '■ 저장 드라이브 ({0}개):'
         'sum_last_run_hdr' = '■ 최근 실행 결과: {0}'
+        'sum_sleep_hdr' = '■ 절전 모드 상태: {0}'
+        'sum_sleep_normal' = '기본 전원 설정 사용 중'
+        'sum_sleep_pending' = '백업 중 임시 해제 준비 중'
+        'sum_sleep_active' = '백업 중 임시 해제 (종료 시 자동 복원)'
+        'sum_sleep_failed' = '임시 해제 실패 - 기본 전원 설정 유지'
+        'sum_sleep_restore_failed' = '복원 실패 - Windows 전원 상태 확인 필요'
         'theme_hdr_title' = '테마 및 화면 설정'
         'theme_hdr_sub' = '다크 3종(다크·노드 오로라·웜 차콜) · 세피아 · 라이트 전환 및 전체 화면(F11)'
         'theme_select_lbl' = '테마 선택:'
@@ -99,6 +111,18 @@
         'title_need_dest' = '저장 위치 필요'
         'msg_confirm_backup' = "{0}개 원본을 {1}개 저장 위치에 백업합니다.`r`n같은 이름의 파일은 덮어씁니다. 계속할까요?"
         'title_confirm_backup' = '백업 확인'
+        'confirm_backup_mode' = '백업 방식: {0}'
+        'confirm_backup_sources' = '원본 폴더: {0}개'
+        'confirm_backup_destinations' = '저장 위치: {0}개'
+        'confirm_file_handling' = '기존 파일 처리: {0}'
+        'confirm_excluded_dirs' = '제외 폴더: {0}개'
+        'confirm_excluded_files' = '제외 파일/패턴: {0}개'
+        'confirm_exclude_rule' = '제외 규칙: {0}'
+        'confirm_overwrite' = '덮어쓰기'
+        'confirm_changed_only' = '변경 파일만 복사'
+        'confirm_exclude_applied' = '적용'
+        'confirm_exclude_skipped' = '건너뛰기'
+        'confirm_continue' = '위 설정으로 백업을 시작할까요?'
         'dlg_save_preset' = '제외·백업 설정 파일 저장'
         'filter_json' = '설정 파일 (*.json)|*.json'
         'msg_cfg_saved' = "설정을 저장했습니다.`r`n{0}"
@@ -198,6 +222,8 @@
         'w_backup_done' = '모든 저장 위치에 백업이 완료되었습니다.'
         'w_sleep_on' = '절전 모드 방지 활성화 (백업 중 절전 진입 차단)'
         'w_sleep_off' = '절전 모드 방지 해제 (기본 전원 설정 복구)'
+        'w_sleep_unavailable' = '절전 모드 임시 해제 적용에 실패했습니다. Windows 설정을 확인하세요.'
+        'w_sleep_restore_failed' = '백업 종료 후 절전 모드 설정 복원에 실패했습니다. Windows 전원 상태를 확인하세요.'
         'w_no_winget' = 'winget이 없습니다. Microsoft 앱 설치 관리자를 설치하세요.'
         'w_need_pkg' = '설치할 프로그램을 선택하세요.'
         'w_bad_pkg' = '지원하지 않는 패키지 ID: {0}'
@@ -267,6 +293,7 @@
         'hint_select_log_root' = '실행 로그가 저장되는 기본 폴더 위치를 원하는 경로로 변경합니다.'
         'help_body' = "1. 모던 2단 연결형 리본 메뉴`r`n  - 상단 1행: [대시보드] · [백업] · [복원] · [로그] 탭과 우측 [테마 ▾] · [언어 ▾] · [F11] · [? 도움말]이 배치됩니다.`r`n  - 상단 2행(리본 바): 선택한 탭의 모든 하위 화면 전환, 편집/설정, 실행 버튼이 아이콘+텍스트 형태로 통합 배치됩니다.`r`n`r`n2. 빠른 시작 및 전체/증분 선택`r`n  - [백업] 탭에서 [복사할 원본폴더]를 고른 뒤 리본의 [폴더 추가]로 원본을 등록하고, [전체 백업] / [증분 백업]을 선택하세요.`r`n  - [저장 드라이브]에서 [드라이브 추가]로 대상을 지정한 뒤 리본 우측 [▶ 백업 시작]을 누르세요.`r`n  - 백업 중에는 진행률(%)이 상단 막대와 하단 상태바에 표시되며, 필요 시 [■ 백업 중지]로 안전하게 중단할 수 있습니다.`r`n`r`n3. 제외 설정 & 증분 백업`r`n  - [제외폴더]에서 node_modules, .venv 등 제외 폴더와 파일 패턴(*.tmp 등)을 지정하고, 리본에서 [설정 저장] / [불러오기]가 가능합니다.`r`n  - 증분 백업은 1회 전체 백업(project\) 후 변경 파일만 '증분 N' 폴더에 저장(최대 5회 유지, 초과 시 자동 병합 후 정리)합니다.`r`n`r`n4. 로그 조회·열기·저장 경로`r`n  - 기본 로그는 내 문서(ProjectBackUP\logs)에 저장되며, [로그] 리본의 [로그 저장 경로]로 원하는 폴더로 변경할 수 있습니다.`r`n  - [로그 파일 열기]를 누르면 선택한 이력(미선택 시 최신 이력)의 실제 로그 파일이 열리며, [로그 폴더 열기]는 작업 폴더를 엽니다.`r`n`r`n5. 절전 방지·복원·예약·단축키`r`n  - 백업 중 PC 절전 방지, 설정/매니페스트 .bak 원자적 저장 및 비정상 중단 복구 안내를 제공합니다.`r`n  - [복원] 탭 리본에서 폴더 복원([▶ 복원 시작])과 winget 필수 프로그램 설치([▶ 선택 항목 설치])를 실행할 수 있으며, [백업 > 예약시간]에서 무창 자동 백업을 등록합니다.`r`n  - F11 키로 전체 화면을 켜고 끌 수 있습니다(Esc로 복귀).`r`n`r`n주의: 백업·복원 시 같은 이름의 파일은 덮어씁니다. .env 및 IDE 설정에는 민감 정보가 포함될 수 있으니 안전한 드라이브에 보관하세요."
     }
+
     'en' = @{
         'app_title' = 'project-backup-gui'
         'nav_dashboard' = 'Dashboard'
@@ -274,6 +301,7 @@
         'nav_restore' = 'Restore'
         'nav_logs' = 'Logs'
         'nav_theme' = 'Theme'
+        'nav_language' = 'Language'
         'nav_help' = 'Help'
         'sub_summary' = 'Summary'
         'sub_theme' = 'Theme / Display'
@@ -293,6 +321,11 @@
         'status_ready' = 'Ready (F11: Full Screen)'
         'status_running' = 'Running... ({0})'
         'status_running_pct' = 'Running... ({0}) {1}%'
+        'status_backup_detail' = 'Backing up {0}% ({1}) | Current: {2} | Elapsed {3} · Remaining about {4}'
+        'status_preparing_copy' = 'Preparing copy'
+        'duration_hours_minutes' = '{0} hr {1} min'
+        'duration_minutes' = '{0} min'
+        'duration_less_minute' = 'less than 1 min'
         'status_done' = 'Completed (F11: Full Screen)'
         'status_failed' = 'Failed (Exit code: {0})'
         'dash_sum_title' = 'Dashboard Summary'
@@ -312,6 +345,12 @@
         'sum_excludes_hdr' = '■ Exclusions: {0}'
         'sum_dests_hdr' = '■ Target Drives ({0}):'
         'sum_last_run_hdr' = '■ Latest Run: {0}'
+        'sum_sleep_hdr' = '■ Sleep Mode: {0}'
+        'sum_sleep_normal' = 'Normal power settings in use'
+        'sum_sleep_pending' = 'Preparing to suspend sleep temporarily'
+        'sum_sleep_active' = 'Temporarily disabled during backup (auto-restored afterward)'
+        'sum_sleep_failed' = 'Temporary sleep prevention failed; normal settings remain'
+        'sum_sleep_restore_failed' = 'Restore failed; check Windows power state'
         'theme_hdr_title' = 'Theme & Display Settings'
         'theme_hdr_sub' = 'Switch between Dark, Nord Aurora, Warm Charcoal, Sepia, Light and Full Screen (F11)'
         'theme_select_lbl' = 'Select Theme:'
@@ -367,6 +406,18 @@
         'title_need_dest' = 'Destination Required'
         'msg_confirm_backup' = "Back up {0} source(s) to {1} destination(s).`r`nFiles with the same name will be overwritten. Continue?"
         'title_confirm_backup' = 'Confirm Backup'
+        'confirm_backup_mode' = 'Backup mode: {0}'
+        'confirm_backup_sources' = 'Source folders: {0}'
+        'confirm_backup_destinations' = 'Destinations: {0}'
+        'confirm_file_handling' = 'Existing files: {0}'
+        'confirm_excluded_dirs' = 'Excluded folders: {0}'
+        'confirm_excluded_files' = 'Excluded files/patterns: {0}'
+        'confirm_exclude_rule' = 'Exclusion rules: {0}'
+        'confirm_overwrite' = 'Overwrite'
+        'confirm_changed_only' = 'Copy changed files only'
+        'confirm_exclude_applied' = 'Applied'
+        'confirm_exclude_skipped' = 'Skipped'
+        'confirm_continue' = 'Start the backup with these settings?'
         'dlg_save_preset' = 'Save Exclusion/Backup Preset'
         'filter_json' = 'Config Files (*.json)|*.json'
         'msg_cfg_saved' = "Settings saved.`r`n{0}"
@@ -466,6 +517,8 @@
         'w_backup_done' = 'Backup completed for all destinations.'
         'w_sleep_on' = 'Sleep prevention enabled during backup.'
         'w_sleep_off' = 'Sleep prevention disabled (power settings restored).'
+        'w_sleep_unavailable' = 'Could not disable sleep temporarily. Check Windows power settings.'
+        'w_sleep_restore_failed' = 'Could not restore sleep settings after backup. Check Windows power state.'
         'w_no_winget' = 'winget not found. Please install Microsoft App Installer.'
         'w_need_pkg' = 'Select at least one package to install.'
         'w_bad_pkg' = 'Unsupported package ID: {0}'
@@ -574,6 +627,12 @@
         'sum_excludes_hdr' = '■ 除外設定: {0}'
         'sum_dests_hdr' = '■ 保存先ドライブ ({0}件):'
         'sum_last_run_hdr' = '■ 最近の実行結果: {0}'
+        'sum_sleep_hdr' = '■ スリープ状態: {0}'
+        'sum_sleep_normal' = '通常の電源設定を使用中'
+        'sum_sleep_pending' = '一時停止を準備中'
+        'sum_sleep_active' = 'バックアップ中は一時停止を無効化（終了後に自動復元）'
+        'sum_sleep_failed' = '一時無効化に失敗 - 通常設定を維持'
+        'sum_sleep_restore_failed' = '復元失敗 - Windows の電源状態を確認'
         'theme_hdr_title' = 'テーマと画面設定'
         'theme_hdr_sub' = 'ダーク3種・セピア・ライトの切り替えと全画面表示(F11)'
         'theme_select_lbl' = 'テーマ選択:'
@@ -829,6 +888,12 @@
         'sum_excludes_hdr' = '■ 排除设置: {0}'
         'sum_dests_hdr' = '■ 目标驱动器 ({0}个):'
         'sum_last_run_hdr' = '■ 最近运行结果: {0}'
+        'sum_sleep_hdr' = '■ 睡眠模式状态: {0}'
+        'sum_sleep_normal' = '使用正常电源设置'
+        'sum_sleep_pending' = '正在准备临时禁用睡眠'
+        'sum_sleep_active' = '备份期间临时禁用（结束后自动恢复）'
+        'sum_sleep_failed' = '临时禁用失败 - 保持正常设置'
+        'sum_sleep_restore_failed' = '恢复失败 - 请检查 Windows 电源状态'
         'theme_hdr_title' = '主题与显示设置'
         'theme_hdr_sub' = '在深色、北欧极光、暖炭黑、护眼纸、浅色之间切换及全屏(F11)'
         'theme_select_lbl' = '选择主题:'
@@ -1084,6 +1149,12 @@
         'sum_excludes_hdr' = '■ 排除設定: {0}'
         'sum_dests_hdr' = '■ 儲存磁碟機 ({0}個):'
         'sum_last_run_hdr' = '■ 最近執行結果: {0}'
+        'sum_sleep_hdr' = '■ 睡眠模式狀態: {0}'
+        'sum_sleep_normal' = '使用正常電源設定'
+        'sum_sleep_pending' = '正在準備暫時停用睡眠'
+        'sum_sleep_active' = '備份期間暫時停用（結束後自動還原）'
+        'sum_sleep_failed' = '暫時停用失敗 - 保持正常設定'
+        'sum_sleep_restore_failed' = '還原失敗 - 請檢查 Windows 電源狀態'
         'theme_hdr_title' = '主題與顯示設定'
         'theme_hdr_sub' = '在深色、北歐極光、暖炭黑、護眼紙、淺色間切換及全螢幕(F11)'
         'theme_select_lbl' = '選擇主題:'
@@ -1339,6 +1410,12 @@
         'sum_excludes_hdr' = '■ Exclusiones: {0}'
         'sum_dests_hdr' = '■ Unidades de destino ({0}):'
         'sum_last_run_hdr' = '■ Última ejecución: {0}'
+        'sum_sleep_hdr' = '■ Modo de suspensión: {0}'
+        'sum_sleep_normal' = 'Usando la configuración de energía normal'
+        'sum_sleep_pending' = 'Preparando la suspensión temporal'
+        'sum_sleep_active' = 'Suspendida temporalmente durante la copia (se restaura al terminar)'
+        'sum_sleep_failed' = 'No se pudo desactivar temporalmente; se mantienen los ajustes'
+        'sum_sleep_restore_failed' = 'Fallo al restaurar; revise el estado de energía de Windows'
         'theme_hdr_title' = 'Tema y Pantalla'
         'theme_hdr_sub' = 'Cambie entre Oscuro, Nord Aurora, Carbón cálido, Sepia, Claro y Pantalla completa (F11)'
         'theme_select_lbl' = 'Elegir tema:'
@@ -1594,6 +1671,12 @@
         'sum_excludes_hdr' = '■ Exclusions : {0}'
         'sum_dests_hdr' = '■ Lecteurs cibles ({0}) :'
         'sum_last_run_hdr' = '■ Dernière exécution : {0}'
+        'sum_sleep_hdr' = '■ Mode veille : {0}'
+        'sum_sleep_normal' = 'Paramètres d''alimentation normaux utilisés'
+        'sum_sleep_pending' = 'Préparation de la désactivation temporaire'
+        'sum_sleep_active' = 'Désactivée temporairement pendant la sauvegarde (restauration automatique)'
+        'sum_sleep_failed' = 'Échec de la désactivation temporaire; réglages conservés'
+        'sum_sleep_restore_failed' = 'Échec de restauration; vérifiez l''alimentation Windows'
         'theme_hdr_title' = 'Thème et Affichage'
         'theme_hdr_sub' = 'Basculer entre Sombre, Nord Aurora, Charbon chaud, Sépia, Clair et Plein écran (F11)'
         'theme_select_lbl' = 'Choisir un thème :'
@@ -1849,6 +1932,12 @@
         'sum_excludes_hdr' = '■ Ausschlüsse: {0}'
         'sum_dests_hdr' = '■ Ziellaufwerke ({0}):'
         'sum_last_run_hdr' = '■ Letzter Lauf: {0}'
+        'sum_sleep_hdr' = '■ Ruhezustand: {0}'
+        'sum_sleep_normal' = 'Normale Energieeinstellungen aktiv'
+        'sum_sleep_pending' = 'Temporäres Deaktivieren wird vorbereitet'
+        'sum_sleep_active' = 'Während der Sicherung temporär deaktiviert (danach automatisch wiederhergestellt)'
+        'sum_sleep_failed' = 'Temporäres Deaktivieren fehlgeschlagen; Einstellungen bleiben aktiv'
+        'sum_sleep_restore_failed' = 'Wiederherstellung fehlgeschlagen; Windows-Energiestatus prüfen'
         'theme_hdr_title' = 'Design & Anzeige'
         'theme_hdr_sub' = 'Zwischen Dunkel, Nord Aurora, Warmes Anthrazit, Sepia, Hell und Vollbild (F11) wechseln'
         'theme_select_lbl' = 'Design wählen:'
@@ -2104,6 +2193,12 @@
         'sum_excludes_hdr' = '■ Исключения: {0}'
         'sum_dests_hdr' = '■ Диски назначения ({0}):'
         'sum_last_run_hdr' = '■ Последний запуск: {0}'
+        'sum_sleep_hdr' = '■ Режим сна: {0}'
+        'sum_sleep_normal' = 'Используются обычные настройки питания'
+        'sum_sleep_pending' = 'Подготовка временного отключения сна'
+        'sum_sleep_active' = 'Временно отключён во время копирования (автовосстановление после)'
+        'sum_sleep_failed' = 'Не удалось временно отключить; настройки сохранены'
+        'sum_sleep_restore_failed' = 'Ошибка восстановления; проверьте питание Windows'
         'theme_hdr_title' = 'Тема и экран'
         'theme_hdr_sub' = 'Выбор темы (Тёмная, Nord Aurora, Тёплый уголь, Сепия, Светлая) и полный экран (F11)'
         'theme_select_lbl' = 'Выбор темы:'
@@ -2359,6 +2454,12 @@
         'sum_excludes_hdr' = '■ الاستثناءات: {0}'
         'sum_dests_hdr' = '■ محركات الحفظ ({0}):'
         'sum_last_run_hdr' = '■ آخر تشغيل: {0}'
+        'sum_sleep_hdr' = '■ وضع السكون: {0}'
+        'sum_sleep_normal' = 'إعدادات الطاقة العادية قيد الاستخدام'
+        'sum_sleep_pending' = 'جارٍ إعداد التعطيل المؤقت'
+        'sum_sleep_active' = 'معطّل مؤقتاً أثناء النسخ الاحتياطي (استعادة تلقائية بعده)'
+        'sum_sleep_failed' = 'فشل التعطيل المؤقت؛ تم الاحتفاظ بالإعدادات'
+        'sum_sleep_restore_failed' = 'فشلت الاستعادة؛ تحقق من حالة طاقة Windows'
         'theme_hdr_title' = 'إعدادات المظهر والشاشة'
         'theme_hdr_sub' = 'التبديل بين الداكن، نورد أورورا، الفحمي الدافئ، السيبيا، الفاتح وملء الشاشة (F11)'
         'theme_select_lbl' = 'اختر المظهر:'
@@ -2614,6 +2715,12 @@
         'sum_excludes_hdr' = '■ अपवर्जन: {0}'
         'sum_dests_hdr' = '■ लक्ष्य ड्राइव ({0}):'
         'sum_last_run_hdr' = '■ अंतिम परिणाम: {0}'
+        'sum_sleep_hdr' = '■ स्लीप मोड: {0}'
+        'sum_sleep_normal' = 'सामान्य पावर सेटिंग उपयोग में है'
+        'sum_sleep_pending' = 'अस्थायी निष्क्रियकरण तैयार हो रहा है'
+        'sum_sleep_active' = 'बैकअप के दौरान अस्थायी रूप से निष्क्रिय (बाद में स्वतः बहाल)'
+        'sum_sleep_failed' = 'अस्थायी निष्क्रियकरण विफल; सामान्य सेटिंग बनी रही'
+        'sum_sleep_restore_failed' = 'पुनर्स्थापना विफल; Windows पावर स्थिति जांचें'
         'theme_hdr_title' = 'थीम और डिस्प्ले सेटिंग्स'
         'theme_hdr_sub' = 'डार्क, नॉर्ड ऑरोरा, वार्म चारकोल, सेपिया, लाइट और पूर्ण स्क्रीन (F11) चुनें'
         'theme_select_lbl' = 'थीम चुनें:'
@@ -2869,6 +2976,12 @@
         'sum_excludes_hdr' = '■ Exclusões: {0}'
         'sum_dests_hdr' = '■ Unidades de destino ({0}):'
         'sum_last_run_hdr' = '■ Última execução: {0}'
+        'sum_sleep_hdr' = '■ Modo de suspensão: {0}'
+        'sum_sleep_normal' = 'Usando configurações normais de energia'
+        'sum_sleep_pending' = 'Preparando a desativação temporária'
+        'sum_sleep_active' = 'Desativado temporariamente durante o backup (restauração automática)'
+        'sum_sleep_failed' = 'Falha na desativação temporária; configurações mantidas'
+        'sum_sleep_restore_failed' = 'Falha na restauração; verifique a energia do Windows'
         'theme_hdr_title' = 'Tema e Tela'
         'theme_hdr_sub' = 'Alterne entre Escuro, Nord Aurora, Carvão Quente, Sépia, Claro e Tela cheia (F11)'
         'theme_select_lbl' = 'Escolher tema:'
@@ -3124,6 +3237,12 @@
         'sum_excludes_hdr' = '■ Pengecualian: {0}'
         'sum_dests_hdr' = '■ Drive Tujuan ({0}):'
         'sum_last_run_hdr' = '■ Hasil Terakhir: {0}'
+        'sum_sleep_hdr' = '■ Mode Tidur: {0}'
+        'sum_sleep_normal' = 'Menggunakan pengaturan daya normal'
+        'sum_sleep_pending' = 'Menyiapkan penonaktifan sementara'
+        'sum_sleep_active' = 'Dinonaktifkan sementara saat pencadangan (dipulihkan otomatis)'
+        'sum_sleep_failed' = 'Penonaktifan sementara gagal; pengaturan tetap digunakan'
+        'sum_sleep_restore_failed' = 'Pemulihan gagal; periksa status daya Windows'
         'theme_hdr_title' = 'Tema & Layar'
         'theme_hdr_sub' = 'Pilih tema Gelap, Nord Aurora, Arang Hangat, Sepia, Terang dan Layar Penuh (F11)'
         'theme_select_lbl' = 'Pilih Tema:'
@@ -3379,6 +3498,12 @@
         'sum_excludes_hdr' = '■ Loại trừ: {0}'
         'sum_dests_hdr' = '■ Ổ đĩa lưu ({0}):'
         'sum_last_run_hdr' = '■ Kết quả gần nhất: {0}'
+        'sum_sleep_hdr' = '■ Chế độ ngủ: {0}'
+        'sum_sleep_normal' = 'Đang dùng cài đặt nguồn bình thường'
+        'sum_sleep_pending' = 'Đang chuẩn bị tạm tắt chế độ ngủ'
+        'sum_sleep_active' = 'Tạm tắt trong khi sao lưu (tự khôi phục sau đó)'
+        'sum_sleep_failed' = 'Tạm tắt thất bại; giữ nguyên cài đặt hiện tại'
+        'sum_sleep_restore_failed' = 'Khôi phục thất bại; hãy kiểm tra nguồn Windows'
         'theme_hdr_title' = 'Giao diện & Hiển thị'
         'theme_hdr_sub' = 'Chọn giao diện Tối, Nord Aurora, Than ấm, Sepia, Sáng và Toàn màn hình (F11)'
         'theme_select_lbl' = 'Chọn giao diện:'
@@ -3634,6 +3759,12 @@
         'sum_excludes_hdr' = '■ Esclusioni: {0}'
         'sum_dests_hdr' = '■ Unità destinazione ({0}):'
         'sum_last_run_hdr' = '■ Ultima esecuzione: {0}'
+        'sum_sleep_hdr' = '■ Modalità sospensione: {0}'
+        'sum_sleep_normal' = 'Impostazioni di alimentazione normali in uso'
+        'sum_sleep_pending' = 'Preparazione della disattivazione temporanea'
+        'sum_sleep_active' = 'Disattivata temporaneamente durante il backup (ripristino automatico)'
+        'sum_sleep_failed' = 'Disattivazione temporanea non riuscita; impostazioni mantenute'
+        'sum_sleep_restore_failed' = 'Ripristino non riuscito; verifica lo stato energetico di Windows'
         'theme_hdr_title' = 'Tema e Schermo'
         'theme_hdr_sub' = 'Scegli tra Scuro, Nord Aurora, Antracite caldo, Seppia, Chiaro e Schermo intero (F11)'
         'theme_select_lbl' = 'Scegli tema:'
@@ -3850,4 +3981,247 @@
         'hint_select_log_root' = 'Modifica la cartella predefinita per i registri di esecuzione.'
         'help_body' = "1. Barra multifunzione moderna a 2 livelli`r`n  - Riga 1: Schede [Dashboard], [Backup], [Ripristina], [Log] con [Tema ▾], [Language ▾], [F11], [? Guida].`r`n  - Riga 2: Sotto-viste e pulsanti azione unificati con icona e testo.`r`n`r`n2. Avvio rapido`r`n  - Aggiungi origini e unità dalla barra multifunzione e premi [▶ Avvia Backup].`r`n`r`n3. Log e percorso personalizzato`r`n  - Salvati di default in Documenti\ProjectBackUP\logs, modificabili con [Percorso Log].`r`n`r`n4. Ripristino, pianificazione e F11`r`n  - Ripristina o installa con winget in [Ripristina], pianifica in [Orario], F11 per schermo intero."
     }
+}
+
+$script:UiLangPacks['ko'].hint_tab_dashboard = '현재 백업 설정 요약과 전체 설정 관리 화면으로 이동합니다.'
+$script:UiLangPacks['ko'].hint_tab_backup = '원본 폴더, 제외 목록, 저장 드라이브와 백업 모드를 설정하고 실행합니다.'
+$script:UiLangPacks['ko'].hint_theme = '5가지 테마를 큰 타일에서 선택합니다.'
+$script:UiLangPacks['ko'].hint_lang = '표준 21개 언어를 큰 타일에서 선택합니다.'
+$script:UiLangPacks['ko'].hint_help = '백업·예약·복원·로그 사용 안내 화면을 엽니다.'
+$script:UiLangPacks['ko'].hint_theme_view = '다크, 노드 오로라, 웜 차콜, 세피아, 라이트 테마를 선택합니다.'
+$script:UiLangPacks['ko'].help_body = @'
+1. 상단 메뉴와 화면 구성
+  - 1단: 대시보드 · 백업 · 예약시간 · 복원 · 로그 · 테마 · Language · Help
+  - 우측 F11 버튼과 키보드 F11로 전체 화면을 전환합니다.
+  - 2단 리본에는 선택한 메뉴의 하위 화면과 실행 버튼이 표시됩니다.
+
+2. 백업 실행
+  - 백업에서 원본, 제외 규칙, 저장 위치를 지정하고 전체/증분 모드를 선택합니다.
+  - 백업 시작 전에 방식, 원본 수, 저장 위치 수, 파일 처리와 제외 규칙을 확인합니다.
+  - 진행률과 예상 시간은 로그 화면과 하단 상태 줄에 표시됩니다.
+
+3. 예약 백업
+  - 예약시간에서 매일/매주, 요일, 시각과 전체/증분 방식을 선택합니다.
+  - 예약 등록/갱신은 Windows 작업 스케줄러에 무창 자동 백업을 등록합니다.
+
+4. 테마와 언어
+  - 테마에서 5개 테마를 큰 타일로 선택합니다.
+  - Language에서 표준 21개 언어를 큰 타일로 선택합니다.
+  - 테마와 언어 선택은 자동 저장되며 다음 실행 때 복원됩니다.
+
+5. 로그와 완료 상태
+  - 로그에서 최신 실행 이력이 자동 선택되고 성공/실패 및 상세 출력이 표시됩니다.
+  - 로그 파일 열기, 로그 폴더 열기, 로그 내보내기, 저장 경로 변경을 사용할 수 있습니다.
+
+6. 복원과 주의사항
+  - 복원에서 백업 폴더 복원과 winget 필수 프로그램 설치를 실행할 수 있습니다.
+  - 전체 백업과 복원은 같은 이름의 파일을 덮어쓸 수 있습니다.
+  - .env와 IDE 설정에는 민감 정보가 포함될 수 있으니 안전한 드라이브에 보관하세요.
+'@
+
+$script:UiLangPacks['en'].hint_tab_dashboard = 'Open the current backup summary and full-settings controls.'
+$script:UiLangPacks['en'].hint_tab_backup = 'Configure source folders, exclusions, destinations, and backup mode.'
+$script:UiLangPacks['en'].hint_theme = 'Choose one of five themes from large tiles.'
+$script:UiLangPacks['en'].hint_lang = 'Choose from the 21 standard languages using large tiles.'
+$script:UiLangPacks['en'].hint_help = 'Open usage guidance for backup, schedule, restore, and logs.'
+$script:UiLangPacks['en'].hint_theme_view = 'Select Dark, Nord Aurora, Warm Charcoal, Sepia, or Light.'
+$script:UiLangPacks['en'].help_body = @'
+1. Top-Level Navigation
+  - Tabs: Dashboard, Backup, Schedule, Restore, Logs, Theme, Language, Help
+  - Use the F11 button on the far right, or the keyboard F11 key, for full screen.
+  - The second row shows sub-views and actions for the selected tab.
+
+2. Backups
+  - Configure sources, exclusions, destinations, and Full or Incremental mode.
+  - Review mode, counts, file handling, and exclusion rules before starting.
+  - Progress and remaining time appear in the log view and status bar.
+
+3. Scheduled Backups
+  - Choose daily or weekly timing and Full or Incremental mode in Schedule.
+  - Register or update the silent Windows Task Scheduler task.
+
+4. Theme and Language
+  - Choose one of five themes and one of the 21 standard languages from large tiles.
+  - Theme and language selections are saved and restored automatically.
+
+5. Logs and Completion
+  - The latest run is selected automatically with success/failure state and output.
+  - Open a log file or folder, export output, and change the log storage path.
+
+6. Restore and Safety
+  - Restore backup folders or install required programs with winget from Restore.
+  - Full backups and restores can overwrite files with the same name.
+  - Keep .env and IDE settings on a secure drive because they may contain sensitive data.
+'@
+
+$script:UiLangPacks['ko'].msg_sched_save_fail = '현재 백업 설정을 저장할 수 없어 예약을 등록하지 않았습니다.'
+$script:UiLangPacks['en'].msg_sched_save_fail = 'Could not save the current backup profile, so the schedule was not registered.'
+
+foreach ($code in @(
+    'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'ru', 'ar',
+    'hi', 'pt', 'id', 'vi', 'it'
+)) {
+    foreach ($key in @(
+        'help_body', 'hint_tab_dashboard', 'hint_tab_backup', 'hint_theme',
+        'hint_lang', 'hint_help', 'hint_theme_view'
+    )) {
+        $script:UiLangPacks[$code][$key] = $script:UiLangPacks['en'][$key]
+    }
+    foreach ($key in @($script:UiLangPacks['en'].Keys)) {
+        if (-not $script:UiLangPacks[$code].ContainsKey($key)) {
+            $script:UiLangPacks[$code][$key] = $script:UiLangPacks['en'][$key]
+        }
+    }
+}
+
+$extraLangOverrides = @{
+    'th' = @{
+        'nav_dashboard' = 'แดชบอร์ด'
+        'nav_backup' = 'สำรองข้อมูล'
+        'nav_restore' = 'กู้คืน'
+        'nav_logs' = 'บันทึก'
+        'nav_theme' = 'ธีม'
+        'nav_language' = 'ภาษา'
+        'nav_help' = 'ช่วยเหลือ'
+        'sub_summary' = 'สรุป'
+        'sub_theme' = 'ธีม / จอภาพ'
+        'sub_sources' = 'โฟลเดอร์ต้นทาง'
+        'sub_excludes' = 'รายการยกเว้น'
+        'sub_drive' = 'ไดรฟ์ปลายทาง'
+        'sub_schedule' = 'ตั้งเวลา'
+        'btn_start_backup' = '▶ เริ่มสำรองข้อมูล'
+        'btn_stop_backup' = '■ หยุดสำรองข้อมูล'
+        'btn_mode_full' = 'สำรองทั้งหมด'
+        'btn_mode_inc' = 'สำรองส่วนต่าง'
+        'btn_sched_reg' = 'บันทึก / อัปเดตเวลา'
+        'btn_sched_del' = 'ลบตั้งเวลา'
+        'btn_sched_chk' = 'รีเฟรชสถานะ'
+        'msg_sched_save_fail' = 'ไม่สามารถบันทึกการตั้งค่าปัจจุบันได้ จึงยังไม่ได้ลงทะเบียนตั้งเวลา'
+    }
+    'tr' = @{
+        'nav_dashboard' = 'Pano'
+        'nav_backup' = 'Yedekle'
+        'nav_restore' = 'Geri Yükle'
+        'nav_logs' = 'Günlükler'
+        'nav_theme' = 'Tema'
+        'nav_language' = 'Dil'
+        'nav_help' = 'Yardım'
+        'sub_summary' = 'Özet'
+        'sub_theme' = 'Tema / Ekran'
+        'sub_sources' = 'Kaynak Klasörler'
+        'sub_excludes' = 'Hariç Tutulanlar'
+        'sub_drive' = 'Hedef Sürücüler'
+        'sub_schedule' = 'Zamanlama'
+        'btn_start_backup' = '▶ Yedeklemeyi Başlat'
+        'btn_stop_backup' = '■ Yedeklemeyi Durdur'
+        'btn_mode_full' = 'Tam Yedek'
+        'btn_mode_inc' = 'Artımlı'
+        'btn_sched_reg' = 'Kaydet / Güncelle'
+        'btn_sched_del' = 'Zamanlamayı Sil'
+        'btn_sched_chk' = 'Durumu Yenile'
+        'msg_sched_save_fail' = 'Mevcut yedekleme profili kaydedilemediği için zamanlama kaydedilmedi.'
+    }
+    'nl' = @{
+        'nav_dashboard' = 'Dashboard'
+        'nav_backup' = 'Back-up'
+        'nav_restore' = 'Herstellen'
+        'nav_logs' = 'Logboeken'
+        'nav_theme' = 'Thema'
+        'nav_language' = 'Taal'
+        'nav_help' = 'Help'
+        'sub_summary' = 'Overzicht'
+        'sub_theme' = 'Thema / Scherm'
+        'sub_sources' = 'Bronmappen'
+        'sub_excludes' = 'Uitsluitingen'
+        'sub_drive' = 'Doelschijven'
+        'sub_schedule' = 'Planning'
+        'btn_start_backup' = '▶ Back-up starten'
+        'btn_stop_backup' = '■ Back-up stoppen'
+        'btn_mode_full' = 'Volledig'
+        'btn_mode_inc' = 'Incrementeel'
+        'btn_sched_reg' = 'Opslaan / Bijwerken'
+        'btn_sched_del' = 'Planning verwijderen'
+        'btn_sched_chk' = 'Status vernieuwen'
+        'msg_sched_save_fail' = 'Kan huidig profiel niet opslaan; planning is niet geregistreerd.'
+    }
+    'pl' = @{
+        'nav_dashboard' = 'Panel'
+        'nav_backup' = 'Kopia'
+        'nav_restore' = 'Przywróć'
+        'nav_logs' = 'Dzienniki'
+        'nav_theme' = 'Motyw'
+        'nav_language' = 'Język'
+        'nav_help' = 'Pomoc'
+        'sub_summary' = 'Podsumowanie'
+        'sub_theme' = 'Motyw / Ekran'
+        'sub_sources' = 'Foldery źródłowe'
+        'sub_excludes' = 'Wykluczenia'
+        'sub_drive' = 'Dyski docelowe'
+        'sub_schedule' = 'Harmonogram'
+        'btn_start_backup' = '▶ Rozpocznij kopię'
+        'btn_stop_backup' = '■ Zatrzymaj kopię'
+        'btn_mode_full' = 'Pełna'
+        'btn_mode_inc' = 'Przyrostowa'
+        'btn_sched_reg' = 'Zapisz / Odśwież'
+        'btn_sched_del' = 'Usuń harmonogram'
+        'btn_sched_chk' = 'Odśwież status'
+        'msg_sched_save_fail' = 'Nie można zapisać profilu, więc harmonogram nie został utworzony.'
+    }
+    'uk' = @{
+        'nav_dashboard' = 'Панель'
+        'nav_backup' = 'Копіювання'
+        'nav_restore' = 'Відновлення'
+        'nav_logs' = 'Журнали'
+        'nav_theme' = 'Тема'
+        'nav_language' = 'Мова'
+        'nav_help' = 'Довідка'
+        'sub_summary' = 'Зведення'
+        'sub_theme' = 'Тема / Екран'
+        'sub_sources' = 'Джерела'
+        'sub_excludes' = 'Виключення'
+        'sub_drive' = 'Призначення'
+        'sub_schedule' = 'Розклад'
+        'btn_start_backup' = '▶ Почати копію'
+        'btn_stop_backup' = '■ Зупинити копію'
+        'btn_mode_full' = 'Повна'
+        'btn_mode_inc' = 'Інкрементна'
+        'btn_sched_reg' = 'Зберегти / Оновити'
+        'btn_sched_del' = 'Видалити розклад'
+        'btn_sched_chk' = 'Оновити стан'
+        'msg_sched_save_fail' = 'Не вдалося зберегти поточний профіль, тому розклад не зареєстровано.'
+    }
+    'sv' = @{
+        'nav_dashboard' = 'Översikt'
+        'nav_backup' = 'Säkerhetskopia'
+        'nav_restore' = 'Återställ'
+        'nav_logs' = 'Loggar'
+        'nav_theme' = 'Tema'
+        'nav_language' = 'Språk'
+        'nav_help' = 'Hjälp'
+        'sub_summary' = 'Sammanfattning'
+        'sub_theme' = 'Tema / Skärm'
+        'sub_sources' = 'Källmappar'
+        'sub_excludes' = 'Undantag'
+        'sub_drive' = 'Målenheter'
+        'sub_schedule' = 'Schema'
+        'btn_start_backup' = '▶ Starta kopia'
+        'btn_stop_backup' = '■ Stoppa kopia'
+        'btn_mode_full' = 'Fullständig'
+        'btn_mode_inc' = 'Inkrementell'
+        'btn_sched_reg' = 'Spara / Uppdatera'
+        'btn_sched_del' = 'Ta bort schema'
+        'btn_sched_chk' = 'Uppdatera status'
+        'msg_sched_save_fail' = 'Det gick inte att spara profilen, så schemat registrerades inte.'
+    }
+}
+
+foreach ($code in $extraLangOverrides.Keys) {
+    $pack = @{}
+    foreach ($key in $script:UiLangPacks['en'].Keys) {
+        $pack[$key] = $script:UiLangPacks['en'][$key]
+    }
+    foreach ($key in $extraLangOverrides[$code].Keys) {
+        $pack[$key] = $extraLangOverrides[$code][$key]
+    }
+    $script:UiLangPacks[$code] = $pack
 }

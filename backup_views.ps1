@@ -137,7 +137,26 @@
             [void][Windows.Forms.MessageBox]::Show((T 'msg_need_dest'), (T 'title_need_dest'))
             return
         }
-        $msg = T 'msg_confirm_backup' @($sources.Count, $destinations.Count)
+        $modeText = if ($incCheck.Checked) { T 'btn_mode_inc' } else { T 'btn_mode_full' }
+        $fileHandling = if ($incCheck.Checked) { T 'confirm_changed_only' } else { T 'confirm_overwrite' }
+        $excludeRule = if ($skipExcludesCheck.Checked) {
+            T 'confirm_exclude_skipped'
+        } else {
+            T 'confirm_exclude_applied'
+        }
+        $excludeDirCount = $excludeList.Items.Count
+        $excludeFileCount = $excludeFilesList.Items.Count
+        $msg = @(
+            (T 'confirm_backup_mode' @($modeText))
+            (T 'confirm_backup_sources' @($sources.Count))
+            (T 'confirm_backup_destinations' @($destinations.Count))
+            (T 'confirm_file_handling' @($fileHandling))
+            (T 'confirm_excluded_dirs' @($excludeDirCount))
+            (T 'confirm_excluded_files' @($excludeFileCount))
+            (T 'confirm_exclude_rule' @($excludeRule))
+            ''
+            (T 'confirm_continue')
+        ) -join "`r`n"
         if ([Windows.Forms.MessageBox]::Show($msg, (T 'title_confirm_backup'), 'YesNo', 'Warning') -eq 'Yes') {
             & $OnStartJob @{
                 action = 'backup'; sources = $sources; destinations = $destinations

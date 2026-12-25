@@ -28,6 +28,10 @@ function Load-BackupProfile([string]$Path) {
 function Format-FullSettingsReport($Data) {
     $freqText = if ($Data.schedule.frequency -eq '매주' -or $Data.schedule.frequency -ieq 'weekly') { T 'freq_weekly' } else { T 'freq_daily' }
     $langText = if ($Data.PSObject.Properties['language']) { Get-UiLanguageName ([string]$Data.language) } else { Get-UiLanguageName }
+    $scheduledIncremental = [bool]$Data.incremental
+    if ($null -ne $Data.schedule.PSObject.Properties['incremental']) {
+        $scheduledIncremental = [bool]$Data.schedule.incremental
+    }
     return @(
         (T 'report_title')
         (T 'report_exported_at' @($Data.exportedAt))
@@ -49,6 +53,7 @@ function Format-FullSettingsReport($Data) {
         ''
         (T 'report_sched_hdr')
         (T 'report_sched_line' @($freqText, $Data.schedule.day, $Data.schedule.time))
+        (if ($scheduledIncremental) { T 'btn_mode_inc' } else { T 'btn_mode_full' })
         (T 'report_sched_status' @($Data.schedule.registered))
     ) -join "`r`n"
 }
@@ -117,7 +122,12 @@ function Reset-AllSettings($OwnerForm, [string]$ProfilePath, $BackupCtrls,
         skipExcludes    = $false
     }
     & $BackupCtrls.ApplyState $defaults
-    & $ScheduleCtrls.ApplySchedule ([PSCustomObject]@{ frequency = '매일'; day = 'MON'; time = '00:00' })
+    & $ScheduleCtrls.ApplySchedule ([PSCustomObject]@{
+        frequency = '매일'
+        day = 'MON'
+        time = '00:00'
+        incremental = $true
+    })
     & $OnSelectTheme '다크'
     if ($OnSelectLanguage) { & $OnSelectLanguage 'ko' }
     & $OnUpdated

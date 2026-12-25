@@ -17,6 +17,12 @@ function Get-SupportedLanguages {
         @{ Code = 'id';    Name = 'Bahasa Indonesia' }
         @{ Code = 'vi';    Name = 'Tiếng Việt' }
         @{ Code = 'it';    Name = 'Italiano' }
+        @{ Code = 'th';    Name = 'ไทย' }
+        @{ Code = 'tr';    Name = 'Türkçe' }
+        @{ Code = 'nl';    Name = 'Nederlands' }
+        @{ Code = 'pl';    Name = 'Polski' }
+        @{ Code = 'uk';    Name = 'Українська' }
+        @{ Code = 'sv';    Name = 'Svenska' }
     )
 }
 
@@ -58,11 +64,8 @@ function T([string]$Key, [object[]]$FmtArgs = @()) {
     } else {
         $text = $Key
     }
-    if ($FmtArgs -and $FmtArgs.Count -gt 0) {
-        try { $text = [string]::Format($text, $FmtArgs) } catch {}
-    }
-    if ($script:CurrentUiLang -eq 'ar' -and $text -match '[\u0600-\u06FF]') {
-        return (([char]0x202B) + $text + ([char]0x202C))
+    if ($null -ne $FmtArgs -and $FmtArgs.Count -gt 0) {
+        try { return [string]::Format($text, $FmtArgs) } catch { return $text }
     }
     return $text
 }

@@ -1,5 +1,4 @@
 ﻿$ErrorActionPreference = 'Stop'
-$dataRoot = if ($env:PROJECT_BACKUP_DATA_DIR) { $env:PROJECT_BACKUP_DATA_DIR } else { $PSScriptRoot }
 try {
     . (Join-Path $PSScriptRoot 'i18n_data.ps1')
     . (Join-Path $PSScriptRoot 'i18n.ps1')

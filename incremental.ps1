@@ -125,10 +125,10 @@ function Invoke-IncrementalBackup([string[]]$Sources, [string]$Destination,
         -not $prevMap.ContainsKey($_.Key) -or $prevMap[$_.Key] -ne $_.Sig
     })
 
-    $hasProg = [bool](Get-Command Write-JobProgress -ErrorAction SilentlyContinue)
+    $hasProg = [bool](Get-Command Write-JobProgressDetail -ErrorAction SilentlyContinue)
     if ($changed.Count -eq 0) {
         Write-Status (T 'inc_no_changes')
-        if ($hasProg) { Write-JobProgress ($BasePct + $SpanPct) }
+        if ($hasProg) { Write-JobProgressDetail ($BasePct + $SpanPct) }
         return $true
     }
 
@@ -149,10 +149,14 @@ function Invoke-IncrementalBackup([string[]]$Sources, [string]$Destination,
         }
         Copy-Item -LiteralPath $item.Path -Destination $target -Force
         $done++
+        if (Get-Variable -Name ProgressCopiedBytes -Scope Script -ErrorAction SilentlyContinue) {
+            $script:ProgressCopiedBytes += [long]$item.Size
+            $script:ProgressCurrentPath = [string]$item.Path
+        }
         if ($hasProg -and (($done -eq $changed.Count) -or ([Environment]::TickCount - $lastTick -ge 200))) {
             $lastTick = [Environment]::TickCount
             $pct = $BasePct + [int](($done * $SpanPct * 0.95) / $changed.Count)
-            Write-JobProgress $pct
+            Write-JobProgressDetail $pct
         }
     }
     Write-Status (T 'inc_created' @($incDir, $changed.Count))

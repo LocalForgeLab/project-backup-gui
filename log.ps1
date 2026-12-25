@@ -107,6 +107,27 @@ function Get-RecentJobLogs([string]$LogRoot, [int]$MaxCount = 12) {
             } catch {}
         }
 
+        $hasResultMarker = $false
+        $resultFile = Join-Path $d.FullName 'result.json'
+        if (Test-Path -LiteralPath $resultFile -PathType Leaf) {
+            try {
+                $resObj = if (Get-Command Read-JsonWithRecovery -ErrorAction SilentlyContinue) {
+                    Read-JsonWithRecovery $resultFile
+                } else {
+                    (Get-Content -LiteralPath $resultFile -Raw -Encoding UTF8) | ConvertFrom-Json
+                }
+                if ($null -ne $resObj -and $null -ne $resObj.PSObject.Properties['exitCode']) {
+                    $c = [int]$resObj.exitCode
+                    $state = if ($c -eq 0) {
+                        if ($hasT) { T 'log_state_ok' } else { '성공' }
+                    } else {
+                        if ($hasT) { T 'log_state_fail' @($c) } else { "실패($c)" }
+                    }
+                    $hasResultMarker = $true
+                }
+            } catch {}
+        }
+
         $stFile = Join-Path $d.FullName 'status.log'
         if (Test-Path -LiteralPath $stFile -PathType Leaf) {
             $lines = @(Get-Content -LiteralPath $stFile -Encoding UTF8 -ErrorAction SilentlyContinue)
@@ -116,7 +137,7 @@ function Get-RecentJobLogs([string]$LogRoot, [int]$MaxCount = 12) {
                 } elseif ($action -eq (T 'log_action_job') -and $l -match '\]\s*[^:]+:\s*(.+)$') {
                     $action = Resolve-LogActionLabel $Matches[1].Trim()
                 }
-                if ($l -match '(?::\s*|Code\s*:?\s*|코드\s*:?\s*)(\d+)\)?\s*$') {
+                if (-not $hasResultMarker -and $l -match '(?::\s*|Code\s*:?\s*|코드\s*:?\s*)(\d+)\)?\s*$') {
                     $c = [int]$Matches[1]
                     $state = if ($c -eq 0) {
                         if ($hasT) { T 'log_state_ok' } else { '성공' }
@@ -124,6 +145,23 @@ function Get-RecentJobLogs([string]$LogRoot, [int]$MaxCount = 12) {
                         if ($hasT) { T 'log_state_fail' @($c) } else { "실패($c)" }
                     }
                 }
+            }
+        }
+        $runningState = if ($hasT) { T 'log_state_running' } else { '진행/중단' }
+        if (-not $hasResultMarker -and $state -eq $runningState) {
+            $progressFile = Join-Path $d.FullName 'progress.txt'
+            $lockFile = Join-Path $d.FullName 'running.lock'
+            $progress = 0
+            $hasProgress = $false
+            if (Test-Path -LiteralPath $progressFile -PathType Leaf) {
+                $hasProgress = [int]::TryParse(
+                    ((Get-Content -LiteralPath $progressFile -Raw -Encoding UTF8 -ErrorAction SilentlyContinue).Trim()),
+                    [ref]$progress
+                )
+            }
+            if ($hasProgress -and $progress -ge 100 -and
+                -not (Test-Path -LiteralPath $lockFile -PathType Leaf)) {
+                $state = if ($hasT) { T 'log_state_ok' } else { '성공' }
             }
         }
         $ts = $d.Name.Substring(4,2) + '-' + $d.Name.Substring(6,2) + ' ' +

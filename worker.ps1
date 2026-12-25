@@ -18,8 +18,14 @@ function Write-Status([string]$Message) {
 
 $script:JobDir = Split-Path -Parent $ConfigPath
 $script:ProgressPath = Join-Path $script:JobDir 'progress.txt'
+$script:ProgressDetailPath = Join-Path $script:JobDir 'progress_detail.json'
 $script:StopFlagPath = Join-Path $script:JobDir 'stop.flag'
 $script:LockPath = Join-Path $script:JobDir 'running.lock'
+$script:SleepGuardStatusPath = Join-Path $script:JobDir 'sleep_guard.status'
+$script:ProgressStartedUtc = [DateTime]::UtcNow
+$script:ProgressTotalBytes = [long]0
+$script:ProgressCopiedBytes = [long]0
+$script:ProgressCurrentPath = ''
 
 function Test-StopRequested {
     return (Test-Path -LiteralPath $script:StopFlagPath -PathType Leaf)
@@ -29,6 +35,33 @@ function Write-JobProgress([int]$Percent) {
     $pct = [Math]::Max(0, [Math]::Min(100, $Percent))
     try {
         [IO.File]::WriteAllText($script:ProgressPath, "$pct", (New-Object Text.UTF8Encoding($false)))
+    } catch {}
+}
+
+function Write-JobProgressDetail([int]$Percent) {
+    Write-JobProgress $Percent
+    $elapsed = [Math]::Max(0, [int]([DateTime]::UtcNow - $script:ProgressStartedUtc).TotalSeconds)
+    $copied = [Math]::Max(0, [long]$script:ProgressCopiedBytes)
+    $total = [Math]::Max(0, [long]$script:ProgressTotalBytes)
+    $detail = [ordered]@{
+        percent = [Math]::Max(0, [Math]::Min(100, $Percent))
+        copiedBytes = $copied
+        totalBytes = $total
+        currentPath = [string]$script:ProgressCurrentPath
+        elapsedSeconds = $elapsed
+    }
+    try {
+        [IO.File]::WriteAllText(
+            $script:ProgressDetailPath,
+            (ConvertTo-Json -InputObject $detail -Compress),
+            (New-Object Text.UTF8Encoding($false))
+        )
+    } catch {}
+}
+
+function Write-SleepGuardStatus([string]$State) {
+    try {
+        [IO.File]::WriteAllText($script:SleepGuardStatusPath, $State, (New-Object Text.UTF8Encoding($false)))
     } catch {}
 }
 
@@ -44,12 +77,18 @@ function Copy-WithRobocopy(
     Write-Status (T 'w_copy' @($Source, $Destination))
     if ($TotalFiles -gt 0) {
         $arguments = @($Source, $Destination) + $ExtraArguments + @(
-            '/R:2', '/W:2', '/XJ', '/NP', '/NDL', '/NJH', '/NJS', '/NC', '/NS'
+            '/R:2', '/W:2', '/XJ', '/NP', '/NDL', '/NJH', '/NJS', '/NC', '/BYTES'
         )
         $lastTick = [Environment]::TickCount
         & robocopy.exe @arguments | ForEach-Object {
             if (Test-StopRequested) { throw '__USER_STOP__' }
             if (-not [string]::IsNullOrWhiteSpace($_)) {
+                if ($_ -match '^\s*(\d+)\s+(.+?)\s*$') {
+                    $copiedSize = [long]$Matches[1]
+                    $script:ProgressCopiedBytes += $copiedSize
+                    $script:ProgressCurrentPath = $Matches[2].Trim()
+                    if ($null -ne $ProgressState) { $ProgressState.Bytes += $copiedSize }
+                }
                 if ($null -ne $ProgressState) {
                     $ProgressState.Done++
                     $done = $ProgressState.Done
@@ -59,7 +98,7 @@ function Copy-WithRobocopy(
                 if ([Environment]::TickCount - $lastTick -ge 250) {
                     $lastTick = [Environment]::TickCount
                     $ratio = [Math]::Min(0.98, $done / [double]$TotalFiles)
-                    Write-JobProgress ($BasePct + [int]($ratio * $SpanPct))
+                    Write-JobProgressDetail ($BasePct + [int]($ratio * $SpanPct))
                 }
             }
         }
@@ -156,7 +195,7 @@ function Start-BackupToTarget([string[]]$Sources, [string]$Destination, $Config,
             Get-SourceSnapshot $Sources $ExcludedDirs $ExcludedFiles
         }
         $totalFiles = [Math]::Max(1, $snap.Count)
-        $progState = @{ Done = 0 }
+        $progState = @{ Done = 0; Bytes = [long]0 }
         if ($Sources.Count -eq 1) {
             Copy-WithRobocopy $Sources[0] (Join-Path $Destination 'project') `
                 $CopyArgs $totalFiles $BasePct $SpanPct $progState
@@ -242,13 +281,20 @@ function Start-Backup($Config) {
     if ($excludedFiles.Count -gt 0) { $copyArguments += @('/XF') + $excludedFiles; $envArguments += @('/XF') + $excludedFiles }
 
     $sleepActive = Enable-SleepPrevention
-    if ($sleepActive) { Write-Status (T 'w_sleep_on') }
+    if ($sleepActive) {
+        Write-SleepGuardStatus 'enabled'
+        Write-Status (T 'w_sleep_on')
+    } else {
+        Write-SleepGuardStatus 'unavailable'
+        Write-Status (T 'w_sleep_unavailable')
+    }
     try { [IO.File]::WriteAllText($script:LockPath, (Get-Date -Format 'o')) } catch {}
     Register-PowerMonitor (Join-Path $script:JobDir 'status.log')
     try {
-        Write-JobProgress 0
         $snap = Get-SourceSnapshot $sources $excluded $excludedFiles
         $totalBytes = Get-SnapshotTotalBytes $snap
+        $script:ProgressTotalBytes = if ($totalBytes -gt 0) { $totalBytes * $destinations.Count } else { 0 }
+        Write-JobProgressDetail 0
         $failedTargets = [System.Collections.Generic.List[string]]::new()
         $okCount = 0
         $idx = 0
@@ -275,7 +321,12 @@ function Start-Backup($Config) {
                 if (-not $ready.Ok) { throw $ready.Reason }
                 Start-BackupToTarget $sources $destination $Config $copyArguments $envArguments `
                     $excluded $excludedFiles $basePct $spanPct $snap
-                Write-JobProgress $nextPct
+                $minimumCopied = [long]($totalBytes * $idx)
+                if ($script:ProgressCopiedBytes -lt $minimumCopied) {
+                    $script:ProgressCopiedBytes = $minimumCopied
+                }
+                $script:ProgressCurrentPath = $destination
+                Write-JobProgressDetail $nextPct
                 $okCount++
             } catch {
                 if ($_.Exception.Message -eq '__USER_STOP__') { throw }
@@ -288,7 +339,8 @@ function Start-Backup($Config) {
         if ($failedTargets.Count -gt 0) {
             throw ("일부 저장 위치 백업 실패: " + ($failedTargets -join '; '))
         }
-        Write-JobProgress 100
+        $script:ProgressCopiedBytes = $script:ProgressTotalBytes
+        Write-JobProgressDetail 100
         Write-Status (T 'w_backup_done')
     } catch {
         if ($_.Exception.Message -eq '__USER_STOP__') {
@@ -302,8 +354,13 @@ function Start-Backup($Config) {
             Remove-Item -LiteralPath $script:LockPath -Force -ErrorAction SilentlyContinue
         }
         if ($sleepActive) {
-            [void](Disable-SleepPrevention)
-            Write-Status (T 'w_sleep_off')
+            if (Disable-SleepPrevention) {
+                Write-SleepGuardStatus 'restored'
+                Write-Status (T 'w_sleep_off')
+            } else {
+                Write-SleepGuardStatus 'restore_failed'
+                Write-Status (T 'w_sleep_restore_failed')
+            }
         }
     }
 }
@@ -360,6 +417,18 @@ function Start-Restore($Config) {
     Write-Status (T 'w_res_done')
 }
 
+$script:ResultPath = Join-Path $script:JobDir 'result.json'
+
+function Write-JobResult([int]$ExitCode, [string]$ErrorMessage = '') {
+    try {
+        Save-JsonAtomic $script:ResultPath @{
+            exitCode    = $ExitCode
+            completedAt = (Get-Date -Format 'o')
+            error       = $ErrorMessage
+        } 3 $true
+    } catch {}
+}
+
 try {
     $config = Get-Content -LiteralPath $ConfigPath -Raw -Encoding UTF8 |
         ConvertFrom-Json
@@ -372,8 +441,11 @@ try {
         'install' { Start-Installation $config }
         default { throw (T 'w_bad_action' @($config.action)) }
     }
+    Write-JobResult 0 ''
     exit 0
 } catch {
-    [Console]::Error.WriteLine((T 'w_err_prefix' @($_.Exception.Message)))
+    $errMsg = $_.Exception.Message
+    [Console]::Error.WriteLine((T 'w_err_prefix' @($errMsg)))
+    Write-JobResult 1 $errMsg
     exit 1
 }
